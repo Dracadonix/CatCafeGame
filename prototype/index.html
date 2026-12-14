@@ -217,7 +217,7 @@ const UPS=[
 {id:'maplesyrup',n:'Maple syrup pancakes',d:'A weekend brunch stack that has customers lining up out the door.',base:600000,g:1.17,cps:1100},
 {id:'terrace',n:'Garden terrace',d:'Outdoor seating for crowds.',base:2e6,g:1.17,cps:2600}];
 const SUMMON_COST=5,PITY=10,EPIC_PITY=60,OFFLINE_CAP=8*3600,FR_UNLOCK=1e9,NIGHT_RATE=.25,OPEN=390,CLOSE=1260,DAY_END=1560;
-const fresh=()=>({coins:0,run:0,life:0,up:{},fish:10,cats:{},pity:0,epity:0,stars:0,t:Date.now(),dayN:1,clock:360,todayC:0,todayN:0,exp:{},build:null,xp:{},fr:{},pet:{},roster:null,ending:false,tut:0,ofuda:1,useOfuda:false,shopDay:0,shopN:0});
+const fresh=()=>({coins:15,run:0,life:0,up:{},fish:10,cats:{},pity:0,epity:0,stars:0,t:Date.now(),dayN:1,clock:360,todayC:0,todayN:0,exp:{},build:null,xp:{},fr:{},pet:{},roster:null,ending:false,tut:0,ofuda:1,useOfuda:false,shopDay:0,shopN:0});
 let s=fresh();
 try{const raw=localStorage.getItem('catcafe-proto');if(raw){const o=JSON.parse(raw);s=Object.assign(fresh(),o);if(o.tut===undefined)s.tut=99}}catch(e){}
 if(typeof s.build==='string')s.build={id:s.build,left:1};if(s.clock<360)s.clock=360;delete s.closed;
@@ -740,7 +740,7 @@ function ring(){if(s.fish<SUMMON_COST)return;let free=sk('scout')>=5&&Math.rando
  const bell=$('bell');bell.classList.remove('shake');void bell.offsetWidth;bell.classList.add('shake');
  const res=$('result');res.innerHTML=`<canvas width="154" height="140"></canvas><div class="rar" style="color:${RAR[r].c}">${r===5?'Hidden mythic: Creator':RAR[r].n}</div><b>${k===1?'New cat! '+c.n+' joined the cafe.':c.n+' is now level '+k+'.'}</b><br><span class="small">${c.coat||''}${free?' · This ring was free (Scouting perk).':''}${used?' · An ofuda burned away as the bell rang.':''}</span>${found?'<p><b>You found an ofuda tucked under the bell!</b></p>':''}`;
  drawCatIcon(res.querySelector('canvas'),c,false);if(k===1)addCatAtDoor(c)}
-$('serve').addEventListener('click',()=>{if(!isOpen()){pop(30,24,'The cafe is closed','#ffd0dc');return}const v=tapVal();earn(v);gainXP('barista',1);pop(rnd(20,70),24,'+'+fmt(v))});
+$('serve').addEventListener('click',()=>{if(!isOpen()){pop(30,24,'The cafe is closed','#ffd0dc');return}if(tutActive())s.tutServe=(s.tutServe||0)+1;const v=tapVal();earn(v);gainXP('barista',1);pop(rnd(20,70),24,'+'+fmt(v))});
 $('bed').addEventListener('click',()=>sleep(false));
 $('reset').addEventListener('click',ev=>{const b=ev.target;if(b.dataset.sure){s=fresh();rollWeather();ents=[];people=[];s.roster=null;syncCats();renderViews();save();b.textContent='Reset save';delete b.dataset.sure;$('welcome').hidden=true;$('dayend').hidden=true;render()}else{b.dataset.sure=1;b.textContent='Click again to wipe'}});
 let speed=1;$('speed').addEventListener('change',e=>speed=+e.target.value);
@@ -758,8 +758,8 @@ document.addEventListener('visibilitychange',save);addEventListener('pagehide',s
 // ---------- tutorial ----------
 const TUT=[
 {k:'hi',h:'Welcome to your cat cafe!',p:'You run a cozy cafe full of cats. Customers buy drinks, cats make them happier, and the cafe keeps earning while you are away. The round buttons under the cafe open your menus, and a red dot means something is ready. Let me show you around.',next:'Let\'s go'},
-{k:'serve',h:'Serve customers',p:()=>'Tap <b>Serve a customer</b> to earn coins. Earn 15 coins to keep going ('+fmt(Math.min(s.coins,15))+' / 15).',done:()=>s.coins>=15||Object.keys(s.up).length>0},
-{k:'upgrade',h:'Buy your first upgrade',p:'Tap the <b>Upgrades</b> button under the cafe and buy <b>Hire a barista</b>. Upgrades earn coins every second, even when you are not tapping.',done:()=>Object.keys(s.up).length>0},
+{k:'upgrade',h:'Hire your first barista',p:'You start with 15 coins, just enough for help. Tap the <b>Upgrades</b> button under the cafe and buy <b>Hire a barista</b>. Baristas earn coins every second, even when you are not tapping.',done:()=>Object.keys(s.up).length>0},
+{k:'serve',h:'Serve customers yourself',p:()=>'You can also tap <b>Serve a customer</b> for extra coins whenever you like. Serve 3 customers to keep going ('+Math.min(s.tutServe||0,3)+' / 3).',done:()=>(s.tutServe||0)>=3},
 {k:'summon',h:'Summon a cat',p:'Tap <b>Summon</b> and ring the bell. It costs 5 fish treats, and you get 1 fish treat for every hour the cafe is open. Each cat adds a bonus to everything you earn.',done:()=>Object.keys(s.cats).length>0},
 {k:'pet',h:'Pet your cat',p:'Close the menu, then tap a cat in the cafe to pet it, once per day per cat. Petting builds hearts, and every heart makes that cat earn more.',done:()=>Object.keys(s.pet).length>0},
 {k:'skills',h:'Skills grow slowly',p:'Tap <b>Skills</b> to see your skill tree: Barista, Cat Care, Scouting and Carpentry. They level up as you play over many in-game days and unlock perks and new builds.',next:'Next'},
