@@ -23,8 +23,8 @@ header .in{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:baseline;justify
 h1,h3,.stat b,button,.lvl,.rar,.clock,.tabs button{font-family:"Pixelify Sans",monospace}
 h1{font-weight:700;font-size:32px;font-size:clamp(28px,4vw,42px);line-height:1.05;margin:0;color:#ffe9b8;text-shadow:3px 3px 0 #3b2010}
 .note{font-size:13px;color:#ffe9b8}
-main{padding:16px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px}
-@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+main{padding:16px;max-width:900px}
+
 .panel{background:var(--parch);border:4px solid var(--wood);border-radius:8px;box-shadow:inset 0 0 0 3px var(--wood2),0 5px 0 #3b2010;padding:14px;align-self:start}
 .stats{display:flex;flex-wrap:wrap;gap:8px 22px;margin-bottom:10px}
 .stat b{display:block;font-weight:700;font-size:28px;line-height:1.05}
@@ -81,7 +81,32 @@ select{font:16px Nunito,sans-serif;padding:8px;border-radius:6px;border:3px soli
 .tut{margin:10px 0;background:var(--parch);color:var(--ink);border:3px solid var(--wood);border-radius:8px;padding:12px 14px;box-shadow:0 6px 18px #0006;font-size:15px}
 .tut[hidden]{display:none}.tut h4{margin:0 0 4px;font-size:16px}.tut p{margin:0 0 8px}.tut .tstep{float:right;font-size:12px;color:var(--soft)}.tut .tbtns{text-align:right}.tut .tbtns button{margin-left:6px}
 @-webkit-keyframes tutpulse{0%,100%{box-shadow:0 0 0 3px #ffd34d}50%{box-shadow:0 0 0 6px #ffd34d88}}@keyframes tutpulse{0%,100%{box-shadow:0 0 0 3px #ffd34d}50%{box-shadow:0 0 0 6px #ffd34d88}}
-[data-tut=serve] #serve,[data-tut=upgrade] .tabs [data-tab=up],[data-tut=upgrade] #pane [data-buy=barista],[data-tut=summon] .tabs [data-tab=sum],[data-tut=summon] #bell,[data-tut=pet] .scene,[data-tut=skills] .tabs [data-tab=skills],[data-tut=day] #clock,[data-tut=day] #bed{-webkit-animation:tutpulse 1.2s infinite;animation:tutpulse 1.2s infinite;position:relative;z-index:2}
+[data-tut=serve] #serve,[data-tut=upgrade] .tabs [data-tab=up],[data-tut=upgrade] #pane [data-buy=barista],[data-tut=summon] .tabs [data-tab=sum],[data-tut=summon] #bell,[data-tut=skills] #sheetClose,[data-tut=pet] .scene,[data-tut=skills] .tabs [data-tab=skills],[data-tut=day] #clock,[data-tut=day] #bed{-webkit-animation:tutpulse 1.2s infinite;animation:tutpulse 1.2s infinite;position:relative;z-index:2}
+.dock{display:-webkit-box;display:flex;-webkit-box-pack:center;justify-content:center;flex-wrap:wrap;margin:12px 0 4px}
+.dock button{position:relative;width:76px;margin:0 5px 8px;padding:8px 2px 6px;border-radius:14px;display:-webkit-box;display:flex;-webkit-box-orient:vertical;flex-direction:column;-webkit-box-align:center;align-items:center;font-size:12px;line-height:1.2}
+.dock .ic{font-size:26px;line-height:1.1;margin-bottom:3px;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;text-shadow:none}
+.dock .badge{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;line-height:20px;padding:0 5px;border-radius:10px;background:#e8455f;color:#fff;font:bold 12px/20px Nunito,sans-serif;border:2px solid var(--parch);box-sizing:border-box;-webkit-animation:bob 1.4s infinite;animation:bob 1.4s infinite}
+.dock .badge[hidden]{display:none}
+@-webkit-keyframes bob{0%,100%{-webkit-transform:translateY(0)}50%{-webkit-transform:translateY(-3px)}}@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.sheetbg{position:fixed;top:0;left:0;right:0;bottom:0;background:#14100a99;z-index:40;display:-webkit-box;display:flex;-webkit-box-align:end;align-items:flex-end;-webkit-box-pack:center;justify-content:center}
+.sheetbg[hidden]{display:none}
+.sheet{background:var(--parch);border:4px solid var(--wood);border-bottom:0;border-radius:14px 14px 0 0;box-shadow:inset 0 0 0 3px var(--wood2);width:100%;max-width:760px;max-height:78vh;display:-webkit-box;display:flex;-webkit-box-orient:vertical;flex-direction:column;-webkit-animation:up .22s ease-out;animation:up .22s ease-out}
+@-webkit-keyframes up{from{-webkit-transform:translateY(40px);opacity:0}}@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheethead{display:-webkit-box;display:flex;-webkit-box-align:center;align-items:center;padding:10px 14px 6px;border-bottom:3px solid var(--line)}
+.sheethead h3{margin:0;-webkit-box-flex:1;flex:1}
+.sheethead button{padding:4px 12px}
+.sheet #pane{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 14px 20px}
+body.sheet-open{overflow:hidden}
+body.sheet-open[data-tut] .sheet{max-height:calc(100vh - 230px);max-height:-webkit-calc(100vh - 230px)}
+body.sheet-open .tut{position:fixed;top:8px;left:50%;-webkit-transform:translateX(-50%);transform:translateX(-50%);width:92%;max-width:440px;z-index:60;margin:0;box-shadow:0 6px 18px #0008}
+.tree{margin:0 0 16px}.tree .skhead{margin-bottom:6px}
+.nodes{display:-webkit-box;display:flex;-webkit-box-align:center;align-items:center;margin:4px 0 6px}
+.node{position:relative;width:22px;height:22px;border-radius:50%;background:var(--parch2);border:3px solid var(--line);box-sizing:border-box;-webkit-flex-shrink:0;flex-shrink:0;font:bold 10px/16px Nunito,sans-serif;text-align:center;color:var(--soft)}
+.node.big{width:30px;height:30px;line-height:24px;font-size:13px;border-radius:8px}
+.node.on{background:var(--btn);border-color:var(--btn2);color:#fff7e6}
+.node.next{border-color:var(--btn);-webkit-animation:tutpulse 1.6s infinite;animation:tutpulse 1.6s infinite}
+.link{-webkit-box-flex:1;flex:1;height:4px;background:var(--line);min-width:4px}.link.on{background:var(--btn2)}
+.miles{display:-webkit-box;display:flex;font-size:12px;color:var(--soft)}.miles div{-webkit-box-flex:1;flex:1}.miles b{color:var(--ink)}
 </style>
 </head>
 <body>
@@ -107,20 +132,18 @@ select{font:16px Nunito,sans-serif;padding:8px;border-radius:6px;border:3px soli
     <button class="ghost" id="tutBtn">Tutorial</button>
     <button class="ghost" id="reset">Reset save</button>
   </div>
+  <nav class="tabs dock" aria-label="Menus">
+    <button data-tab="up"><span class="ic" aria-hidden="true">&#x1F6E0;&#xFE0F;</span>Upgrades<span class="badge" hidden></span></button>
+    <button data-tab="sum"><span class="ic" aria-hidden="true">&#x1F514;</span>Summon<span class="badge" hidden></span></button>
+    <button data-tab="cats"><span class="ic" aria-hidden="true">&#x1F431;</span>Cats<span class="badge" hidden></span></button>
+    <button data-tab="skills"><span class="ic" aria-hidden="true">&#x1F333;</span>Skills<span class="badge" hidden></span></button>
+    <button data-tab="fr"><span class="ic" aria-hidden="true">&#x2B50;</span>Franchise<span class="badge" hidden></span></button>
+  </nav>
+  <div class="tut" id="tut" hidden role="dialog" aria-live="polite"></div>
   <p class="small">Pet each cat once a day to build friendship hearts and Cat Care skill. The cafe opens at 6:30 am and closes at 9 pm. Go to bed before 2 am. The game saves in this browser and pays overnight-rate earnings for up to 8 hours away.</p>
 </section>
-<section class="panel">
-  <div class="tut" id="tut" hidden role="dialog" aria-live="polite"></div>
-  <div class="tabs" role="tablist">
-    <button role="tab" data-tab="up" aria-selected="true">Upgrades</button>
-    <button role="tab" data-tab="skills" aria-selected="false">Skills</button>
-    <button role="tab" data-tab="sum" aria-selected="false">Summon</button>
-    <button role="tab" data-tab="cats" aria-selected="false">Cats</button>
-    <button role="tab" data-tab="fr" aria-selected="false">Franchise</button>
-  </div>
-  <div id="pane"></div>
-</section>
 </main>
+<div class="sheetbg" id="sheetBg" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="sheethead"><h3 id="sheetTitle"></h3><button class="ghost" id="sheetClose" aria-label="Close">Close</button></div><div id="pane"></div></div></div>
 <script>
 (function(){var d=document.createElement('div');d.style.display='flex';d.style.flexDirection='column';d.style.rowGap='1px';d.appendChild(document.createElement('div'));d.appendChild(document.createElement('div'));document.body.appendChild(d);var ok=d.scrollHeight===1;d.parentNode.removeChild(d);if(!ok)document.documentElement.className+=' nogap'})();
 {
@@ -520,14 +543,23 @@ cv.addEventListener('click',ev=>{const r=cv.getBoundingClientRect(),x=(ev.client
  const v=tapVal()*3+cps()*2;earn(v);pop(e.x,e.y-8,'+'+fmt(v),'#ff9fb2');if(hearts(e.c.id)>before)pop(e.x,e.y-16,e.c.n+' '+'♥'.repeat(hearts(e.c.id)),'#ff6f8a')});
 
 // ---------- UI ----------
-let tab='up';const pane=$('pane');let catFilter='all',catPage=0;
-document.querySelector('.tabs').addEventListener('click',ev=>{const b=ev.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));render()});
+let tab=null;const pane=$('pane');let catFilter='all',catPage=0;
+const TITLES={up:'Upgrades and expansions',sum:'Summoning bell',cats:'Cat collection',skills:'Skill tree',fr:'Franchise'};
+function openSheet(id){tab=id;$('sheetTitle').textContent=TITLES[id];$('sheetBg').hidden=false;document.body.classList.add('sheet-open');pane.scrollTop=0;render()}
+function closeSheet(){tab=null;$('sheetBg').hidden=true;document.body.classList.remove('sheet-open');pane.innerHTML=''}
+document.querySelector('.dock').addEventListener('click',ev=>{const b=ev.target.closest('[data-tab]');if(b)openSheet(b.dataset.tab)});
+$('sheetClose').addEventListener('click',closeSheet);
+$('sheetBg').addEventListener('click',ev=>{if(ev.target===$('sheetBg'))closeSheet()});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&tab)closeSheet()});
+function badges(){const n={up:UPS.filter(u=>!isCapped(u)&&s.coins>=cost(u)).length,sum:Math.floor(s.fish/SUMMON_COST),cats:0,skills:0,fr:frGain()>=1?1:0};
+ document.querySelectorAll('.dock [data-tab]').forEach(b=>{const v=n[b.dataset.tab],e=b.querySelector('.badge');e.hidden=!v;e.textContent=v>9?'9+':v})}
 const isCapped=u=>(u.cps||u.id==='table')&&lv(u.id)>=capOf(sk('barista'));
 function odds(){const sc=sk('scout'),p=RAR.slice(0,5).map(r=>r.p);p[2]+=sc*.6;p[3]+=sc*.25;p[4]+=sc*.08;p[0]-=sc*.93;return p}
 function render(){
  if(tab==='up')pane.innerHTML=`<h3 style="margin:0 0 4px">Expansions</h3><p class="small" style="margin:0">${EXPS.some(x=>s.exp[x.id])?'Built: '+EXPS.filter(x=>s.exp[x.id]).map(x=>x.n).join(', ')+'.':'None built yet.'} ${isOpen()?'Builds are ordered after closing at 9 pm.':'You can order a build tonight.'}</p>${expRows()}<h3 style="margin:14px 0 0">Upgrades</h3>`+UPS.map(u=>`<div class="up"><div><h3>${u.n} <span class="lvl">Lv ${lv(u.id)}</span></h3><p>${u.d} ${u.cps?`+${fmt(u.cps)}/s each before bonuses.`:''}</p></div><button data-buy="${u.id}">${isCapped(u)?'Max for now':fmt(cost(u))+' coins'}</button></div>`).join('')+`<p class="small">Coin upgrades are capped at level ${capOf(sk('barista'))}. Raise your Barista skill to go higher.</p>`;
- if(tab==='skills')pane.innerHTML=`<p class="small" style="margin-top:0">Skills level up from 0 to 10 as you play, like farming in a cozy sim. They rise slowly, over weeks of in-game days.</p>`+SKILLS.map(k=>{const l=sk(k.id),x=s.xp[k.id]||0,lo=l?XP[l-1]:0,hi=XP[l]||XP[9],pc=l>=10?100:Math.floor((x-lo)/(hi-lo)*100);
-  return `<div class="skill"><div class="skhead"><b>${k.n}</b><span class="lvl">Level ${l}</span></div><div class="bar"><span style="width:${pc}%"></span></div><p class="small">${l>=10?'Mastered!':`${fmt(x)} / ${fmt(hi)} XP.`} Earned by ${k.d.toLowerCase()}</p><p>${k.perk(l)}</p></div>`}).join('');
+ if(tab==='skills')pane.innerHTML=`<p class="small" style="margin-top:0">Each skill has 10 levels. They grow slowly over weeks of in-game days, and every level makes its perk stronger. Big nodes at 5 and 10 unlock something new.</p>`+SKILLS.map(k=>{const l=sk(k.id),x=s.xp[k.id]||0,hi=XP[l]||XP[9];let h='';
+  for(let i=1;i<=10;i++){if(i>1)h+=`<span class="link${i<=l?' on':''}"></span>`;h+=`<span class="node${i===5||i===10?' big':''}${i<=l?' on':''}${i===l+1?' next':''}" title="Level ${i}">${i}</span>`}
+  return `<div class="tree skill"><div class="skhead"><b>${k.n}</b><span class="lvl">Level ${l}</span></div><div class="nodes">${h}</div><div class="miles"><div>Now: <b>${l?k.perk(l):'No bonus yet.'}</b></div></div><div class="miles"><div>${l>=10?'Mastered!':`Next level at ${fmt(hi)} XP (you have ${fmt(x)}). Level ${l+1}: ${k.perk(l+1)}`}</div></div><p class="small" style="margin:4px 0 0">Earned by ${k.d.toLowerCase()}</p></div>`}).join('');
  if(tab==='sum'){const p=odds();pane.innerHTML=`<div class="summon"><p>Spend fish treats to ring the cafe bell. A random cat walks in. Duplicates level up the cat you already have, up to level 10.</p>
   <button class="bell" id="bell">Ring the bell (${SUMMON_COST} fish treats)</button>
   <div class="odds">${RAR.slice(0,5).map((r,i)=>`<span style="background:${r.c}">${r.n} ${p[i].toFixed(i>=3?2:1)}%</span>`).join('')}</div>
@@ -565,7 +597,7 @@ $('serve').addEventListener('click',()=>{if(!isOpen()){pop(30,24,'The cafe is cl
 $('bed').addEventListener('click',()=>sleep(false));
 $('reset').addEventListener('click',ev=>{const b=ev.target;if(b.dataset.sure){s=fresh();rollWeather();ents=[];people=[];s.roster=null;syncCats();renderViews();save();b.textContent='Reset save';delete b.dataset.sure;$('welcome').hidden=true;$('dayend').hidden=true;render()}else{b.dataset.sure=1;b.textContent='Click again to wipe'}});
 let speed=1;$('speed').addEventListener('change',e=>speed=+e.target.value);
-function tick(){$('sCoins').textContent=fmt(s.coins);$('sCps').textContent=fmt(rateNow());$('sCpsL').textContent=isOpen()?'coins per second':'coins per second (overnight)';$('sFish').textContent=s.fish;
+function tick(){badges();$('sCoins').textContent=fmt(s.coins);$('sCps').textContent=fmt(rateNow());$('sCpsL').textContent=isOpen()?'coins per second':'coins per second (overnight)';$('sFish').textContent=s.fish;
  $('sBonus').textContent='+'+Math.round((mult()-1)*100)+'%';$('serveVal').textContent=isOpen()?'+'+fmt(tapVal())+' per serve':'Closed for the night';
  $('bed').disabled=isOpen()||s.clock<CLOSE;$('serve').disabled=!isOpen();
  document.querySelectorAll('[data-exp]').forEach(b=>{b.disabled=!canBuild(EXPS.find(y=>y.id===b.dataset.exp))});
@@ -578,12 +610,12 @@ function loop(now){const real=Math.min(.25,(now-last)/1000);last=now;const dt=re
 document.addEventListener('visibilitychange',save);addEventListener('pagehide',save);
 // ---------- tutorial ----------
 const TUT=[
-{k:'hi',h:'Welcome to your cat cafe!',p:'You run a cozy cafe full of cats. Customers buy drinks, cats make them happier, and the cafe keeps earning while you are away. Let me show you around.',next:'Let\'s go'},
+{k:'hi',h:'Welcome to your cat cafe!',p:'You run a cozy cafe full of cats. Customers buy drinks, cats make them happier, and the cafe keeps earning while you are away. The round buttons under the cafe open your menus, and a red dot means something is ready. Let me show you around.',next:'Let\'s go'},
 {k:'serve',h:'Serve customers',p:()=>isOpen()?'Tap <b>Serve a customer</b> to earn coins. Earn 15 coins to keep going ('+fmt(Math.min(s.coins,15))+' / 15).':'The cafe opens at 6:30 am. Watch the clock in the corner, then tap <b>Serve a customer</b>.',done:()=>s.coins>=15||Object.keys(s.up).length>0},
-{k:'upgrade',h:'Buy your first upgrade',p:'Open the <b>Upgrades</b> tab and buy <b>Hire a barista</b>. Upgrades earn coins every second, even when you are not tapping.',done:()=>Object.keys(s.up).length>0},
-{k:'summon',h:'Summon a cat',p:'Open the <b>Summon</b> tab and ring the bell. It costs 5 fish treats, and you get 1 fish treat for every hour the cafe is open. Each cat adds a bonus to everything you earn.',done:()=>Object.keys(s.cats).length>0},
-{k:'pet',h:'Pet your cat',p:'Tap a cat in the cafe to pet it, once per day per cat. Petting builds hearts, and every heart makes that cat earn more.',done:()=>Object.keys(s.pet).length>0},
-{k:'skills',h:'Skills grow slowly',p:'The <b>Skills</b> tab shows Barista, Cat Care, Scouting and Carpentry. They level up as you play over many in-game days and unlock perks and new builds.',next:'Next'},
+{k:'upgrade',h:'Buy your first upgrade',p:'Tap the <b>Upgrades</b> button under the cafe and buy <b>Hire a barista</b>. Upgrades earn coins every second, even when you are not tapping.',done:()=>Object.keys(s.up).length>0},
+{k:'summon',h:'Summon a cat',p:'Tap <b>Summon</b> and ring the bell. It costs 5 fish treats, and you get 1 fish treat for every hour the cafe is open. Each cat adds a bonus to everything you earn.',done:()=>Object.keys(s.cats).length>0},
+{k:'pet',h:'Pet your cat',p:'Close the menu, then tap a cat in the cafe to pet it, once per day per cat. Petting builds hearts, and every heart makes that cat earn more.',done:()=>Object.keys(s.pet).length>0},
+{k:'skills',h:'Skills grow slowly',p:'Tap <b>Skills</b> to see your skill tree: Barista, Cat Care, Scouting and Carpentry. They level up as you play over many in-game days and unlock perks and new builds.',next:'Next'},
 {k:'day',h:'Days and nights',p:'The cafe is open from 6:30 am to 9 pm. After closing you get a summary and can order expansions, like a catio by the lake, that get built overnight. Go to bed before 2 am or you will pass out and lose coins.',next:'Next'},
 {k:'end',h:'You\'re all set!',p:'Keep collecting cats. There are over 300 to find, and some say a very special one turns up for the most devoted cafe owners. You can replay this tutorial any time with the <b>Tutorial</b> button.',next:'Start playing'}];
 let tutShown=-1,tutTxt='';
