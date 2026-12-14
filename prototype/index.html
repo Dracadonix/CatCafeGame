@@ -78,7 +78,7 @@ select{font:16px Nunito,sans-serif;padding:8px;border-radius:6px;border:3px soli
 .odds{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;font-size:13px;margin-top:8px}
 .odds span{padding:2px 8px;border-radius:99px;color:#fff}
 .nogap .row>*,.nogap .stats>*,.nogap .tabs>*,.nogap .views>*,.nogap .odds>*,.nogap header .in>*{margin:0 8px 8px 0}
-.tut{margin:10px 0;background:var(--parch);color:var(--ink);border:3px solid var(--wood);border-radius:8px;padding:12px 14px;box-shadow:0 6px 18px #0006;font-size:15px}
+.tut{position:fixed;top:10px;left:50%;-webkit-transform:translateX(-50%);transform:translateX(-50%);width:92%;max-width:440px;z-index:60;margin:0;-webkit-animation:tutin .25s ease-out;animation:tutin .25s ease-out;background:var(--parch);color:var(--ink);border:3px solid var(--wood);border-radius:8px;padding:12px 14px;box-shadow:0 6px 18px #0006;font-size:15px}
 .tut[hidden]{display:none}.tut h4{margin:0 0 4px;font-size:16px}.tut p{margin:0 0 8px}.tut .tstep{float:right;font-size:12px;color:var(--soft)}.tut .tbtns{text-align:right}.tut .tbtns button{margin-left:6px}
 @-webkit-keyframes tutpulse{0%,100%{box-shadow:0 0 0 3px #ffd34d}50%{box-shadow:0 0 0 6px #ffd34d88}}@keyframes tutpulse{0%,100%{box-shadow:0 0 0 3px #ffd34d}50%{box-shadow:0 0 0 6px #ffd34d88}}
 [data-tut=serve] #serve,[data-tut=upgrade] .tabs [data-tab=up],[data-tut=upgrade] #pane [data-buy=barista],[data-tut=summon] .tabs [data-tab=sum],[data-tut=summon] #bell,[data-tut=skills] #sheetClose,[data-tut=pet] .scene,[data-tut=skills] .tabs [data-tab=skills],[data-tut=day] #clock,[data-tut=day] #bed{-webkit-animation:tutpulse 1.2s infinite;animation:tutpulse 1.2s infinite;position:relative;z-index:2}
@@ -98,7 +98,10 @@ select{font:16px Nunito,sans-serif;padding:8px;border-radius:6px;border:3px soli
 .sheet #pane{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 14px 20px}
 body.sheet-open{overflow:hidden}
 body.sheet-open[data-tut] .sheet{max-height:calc(100vh - 230px);max-height:-webkit-calc(100vh - 230px)}
-body.sheet-open .tut{position:fixed;top:8px;left:50%;-webkit-transform:translateX(-50%);transform:translateX(-50%);width:92%;max-width:440px;z-index:60;margin:0;box-shadow:0 6px 18px #0008}
+@-webkit-keyframes tutin{from{opacity:0;margin-top:-12px}}@keyframes tutin{from{opacity:0;margin-top:-12px}}
+.tut .paused{display:inline-block;font-size:12px;background:var(--parch2);border:2px solid var(--line);border-radius:10px;padding:0 8px;margin-bottom:6px;color:var(--soft)}
+.tutbg{position:fixed;top:0;left:0;right:0;bottom:0;background:#14100a88;z-index:55}.tutbg[hidden]{display:none}
+body[data-tut=hi] .tut,body[data-tut=day] .tut,body[data-tut=end] .tut{top:50%;-webkit-transform:translate(-50%,-50%);transform:translate(-50%,-50%)}
 .tree{margin:0 0 16px}.tree .skhead{margin-bottom:6px}
 .nodes{display:-webkit-box;display:flex;-webkit-box-align:center;align-items:center;margin:4px 0 6px}
 .node{position:relative;width:22px;height:22px;border-radius:50%;background:var(--parch2);border:3px solid var(--line);box-sizing:border-box;-webkit-flex-shrink:0;flex-shrink:0;font:bold 10px/16px Nunito,sans-serif;text-align:center;color:var(--soft)}
@@ -151,7 +154,7 @@ body.sheet-open .tut{position:fixed;top:8px;left:50%;-webkit-transform:translate
     <button data-tab="skills"><span class="ic" aria-hidden="true">&#x1F333;</span>Skills<span class="badge" hidden></span></button>
     <button data-tab="fr"><span class="ic" aria-hidden="true">&#x2B50;</span>Franchise<span class="badge" hidden></span></button>
   </nav>
-  <div class="tut" id="tut" hidden role="dialog" aria-live="polite"></div>
+  <div class="tutbg" id="tutbg" hidden></div><div class="tut" id="tut" hidden role="dialog" aria-live="polite"></div>
   <p class="small">Pet each cat once a day to build friendship hearts and Cat Care skill. The cafe opens at 6:30 am and closes at 9 pm. Go to bed before 2 am. The game saves in this browser and pays overnight-rate earnings for up to 8 hours away.</p>
 </section>
 </main>
@@ -486,7 +489,7 @@ function drawCatio(time){const di=dayInfo();const key=(s.exp.dock?1:0)+'-'+cal()
 function tablesShown(){return Math.min(8,1+lv('table'))}
 let cameoT=rnd(90,240);
 function update(dt){
- if(!s.ending){const was=isOpen(),adv=dt*speed*10/7;s.clock+=adv;
+ if(!s.ending&&!tutActive()){const was=isOpen(),adv=dt*speed*10/7;s.clock+=adv;
   if(isOpen()){s.fishAcc=(s.fishAcc||0)+adv;while(s.fishAcc>=60){s.fishAcc-=60;s.fish++}}
   if(was&&!isOpen()&&s.clock>=CLOSE)showSummary();
   if(s.clock>=DAY_END){s.clock=DAY_END;sleep(true);return}}
@@ -750,12 +753,12 @@ function tick(){badges();const bo=$('buyOfuda');if(bo)bo.disabled=!(shopOpen()&&
  if(levelUps.length){const w=$('welcome');if(w.hidden){w.innerHTML='<div class="small">Click to dismiss.</div>';w.hidden=false}w.insertAdjacentHTML('afterbegin',levelUps.map(l=>`<div><b>${l}</b></div>`).join(''));levelUps=[]}}
 let last=performance.now(),acc=0,saveT=0,wasOpen=isOpen();
 function loop(now){const real=Math.min(.25,(now-last)/1000);last=now;const dt=real*speed;
- earn(rateNow()*dt);update(real);draw(now);if(isOpen()!==wasOpen){wasOpen=isOpen();render()}acc+=real;if(acc>.2){acc=0;tick()}saveT+=real;if(saveT>5){saveT=0;save()}requestAnimationFrame(loop)}
+ if(!tutActive())earn(rateNow()*dt);update(real);draw(now);if(isOpen()!==wasOpen){wasOpen=isOpen();render()}acc+=real;if(acc>.2){acc=0;tick()}saveT+=real;if(saveT>5){saveT=0;save()}requestAnimationFrame(loop)}
 document.addEventListener('visibilitychange',save);addEventListener('pagehide',save);
 // ---------- tutorial ----------
 const TUT=[
 {k:'hi',h:'Welcome to your cat cafe!',p:'You run a cozy cafe full of cats. Customers buy drinks, cats make them happier, and the cafe keeps earning while you are away. The round buttons under the cafe open your menus, and a red dot means something is ready. Let me show you around.',next:'Let\'s go'},
-{k:'serve',h:'Serve customers',p:()=>isOpen()?'Tap <b>Serve a customer</b> to earn coins. Earn 15 coins to keep going ('+fmt(Math.min(s.coins,15))+' / 15).':'The cafe opens at 6:30 am. Watch the clock in the corner, then tap <b>Serve a customer</b>.',done:()=>s.coins>=15||Object.keys(s.up).length>0},
+{k:'serve',h:'Serve customers',p:()=>'Tap <b>Serve a customer</b> to earn coins. Earn 15 coins to keep going ('+fmt(Math.min(s.coins,15))+' / 15).',done:()=>s.coins>=15||Object.keys(s.up).length>0},
 {k:'upgrade',h:'Buy your first upgrade',p:'Tap the <b>Upgrades</b> button under the cafe and buy <b>Hire a barista</b>. Upgrades earn coins every second, even when you are not tapping.',done:()=>Object.keys(s.up).length>0},
 {k:'summon',h:'Summon a cat',p:'Tap <b>Summon</b> and ring the bell. It costs 5 fish treats, and you get 1 fish treat for every hour the cafe is open. Each cat adds a bonus to everything you earn.',done:()=>Object.keys(s.cats).length>0},
 {k:'pet',h:'Pet your cat',p:'Close the menu, then tap a cat in the cafe to pet it, once per day per cat. Petting builds hearts, and every heart makes that cat earn more.',done:()=>Object.keys(s.pet).length>0},
@@ -763,14 +766,15 @@ const TUT=[
 {k:'day',h:'Days and nights',p:'The cafe is open from 6:30 am to 9 pm. After closing you get a summary, and the <b>Expand</b> button lets you order new areas, like a catio by the lake, that get built overnight. Swipe the scene to visit them. Go to bed before 2 am or you will pass out and lose coins.',next:'Next'},
 {k:'end',h:'You\'re all set!',p:'Keep collecting cats. There are over 300 to find, and some say a very special one turns up for the most devoted cafe owners. You can replay this tutorial any time with the <b>Tutorial</b> button.',next:'Start playing'}];
 let tutShown=-1,tutTxt='';
-function tutSet(n){s.tut=n;save();tutShown=-1;tutDraw()}
-function tutDraw(){const box=$('tut'),st=TUT[s.tut];
- if(!st){box.hidden=true;tutShown=-1;document.body.removeAttribute('data-tut');return}
+function tutActive(){return !!TUT[s.tut]}
+function tutSet(n){s.tut=n;if(TUT[n]&&s.clock<OPEN)s.clock=OPEN;save();tutShown=-1;tutDraw()}
+function tutDraw(){const box=$('tut'),st=TUT[s.tut];if(st&&s.clock<OPEN)s.clock=OPEN;
+ if(!st){box.hidden=true;$('tutbg').hidden=true;tutShown=-1;document.body.removeAttribute('data-tut');return}
  if(st.done&&st.done()){tutSet(s.tut+1);return}
  const txt=typeof st.p==='function'?st.p():st.p;
  if(tutShown===s.tut&&txt===tutTxt)return;tutShown=s.tut;tutTxt=txt;
- document.body.setAttribute('data-tut',st.k);box.hidden=false;
- box.innerHTML='<span class="tstep">'+(s.tut+1)+' of '+TUT.length+'</span><h4>'+st.h+'</h4><p>'+txt+'</p><div class="tbtns">'+(s.tut<TUT.length-1?'<button class="ghost" data-t="skip">Skip tutorial</button>':'')+(st.next?'<button data-t="next">'+st.next+'</button>':'')+'</div>'}
+ document.body.setAttribute('data-tut',st.k);box.hidden=false;$('tutbg').hidden=['hi','day','end'].indexOf(st.k)<0;
+ box.innerHTML='<span class="paused">&#x23F8; Time is paused</span><span class="tstep">'+(s.tut+1)+' of '+TUT.length+'</span><h4>'+st.h+'</h4><p>'+txt+'</p><div class="tbtns">'+(s.tut<TUT.length-1?'<button class="ghost" data-t="skip">Skip tutorial</button>':'')+(st.next?'<button data-t="next">'+st.next+'</button>':'')+'</div>'}
 $('tut').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;if(b.dataset.t==='skip')tutSet(99);else tutSet(s.tut+1)});
 $('tutBtn').addEventListener('click',()=>tutSet(0));
 setInterval(tutDraw,250);tutDraw();
