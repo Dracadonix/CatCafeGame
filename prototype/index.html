@@ -204,9 +204,13 @@ const UPS=[
 {id:'table',n:'Add a table',d:'More seats, more customers.',base:110,g:1.17,cps:3},
 {id:'tip',n:'Tip jar',d:'Serving by hand earns more.',base:60,g:1.45,tap:1},
 {id:'beds',n:'Cozy cat beds',d:'Every cat bonus +25%.',base:500,g:1.7,beds:1},
+{id:'maplelatte',n:'Maple latte',d:'The house special, warm and golden. Serving by hand earns +5 more per serve.',base:2500,g:1.5,latte:1},
 {id:'pastry',n:'Pastry menu',d:'Cakes sell themselves.',base:1200,g:1.17,cps:16},
+{id:'mapledonut',n:'Maple glazed donuts',d:'Sticky, sweet, a little bit chaotic. Regulars swear they are the best thing on the menu.',base:4500,g:1.17,cps:35},
 {id:'espresso',n:'Espresso machine',d:'Faster drinks all day.',base:13000,g:1.17,cps:80},
+{id:'mapletree',n:'Maple tree out front',d:'Red leaves every autumn draw people in. A fluffy tortie has been seen napping in its branches.',base:55000,g:1.17,cps:200},
 {id:'window',n:'Window seats',d:'Passers-by spot the cats.',base:140000,g:1.17,cps:450},
+{id:'maplesyrup',n:'Maple syrup pancakes',d:'A weekend brunch stack that has customers lining up out the door.',base:600000,g:1.17,cps:1100},
 {id:'terrace',n:'Garden terrace',d:'Outdoor seating for crowds.',base:2e6,g:1.17,cps:2600}];
 const SUMMON_COST=5,PITY=10,EPIC_PITY=60,OFFLINE_CAP=8*3600,FR_UNLOCK=1e9,NIGHT_RATE=.25,OPEN=390,CLOSE=1260,DAY_END=1560;
 const fresh=()=>({coins:0,run:0,life:0,up:{},fish:10,cats:{},pity:0,epity:0,stars:0,t:Date.now(),dayN:1,clock:360,todayC:0,todayN:0,exp:{},build:null,xp:{},fr:{},pet:{},roster:null,ending:false,tut:0,ofuda:1,useOfuda:false,shopDay:0,shopN:0});
@@ -252,7 +256,7 @@ const baseCps=()=>UPS.reduce((t,u)=>t+(u.cps||0)*lv(u.id),0);
 const cps=()=>baseCps()*mult();
 const isOpen=()=>s.clock>=OPEN&&s.clock<CLOSE;
 const rateNow=()=>cps()*(isOpen()?1:NIGHT_RATE);
-const tapVal=()=>(1+2*lv('tip'))*mult()+cps()*.05;
+const tapVal=()=>(1+2*lv('tip')+5*lv('maplelatte'))*mult()+cps()*.05;
 const earn=n=>{s.coins+=n;s.run+=n;s.life+=n;s.todayC=(s.todayC||0)+n};
 // ---------- calendar and weather ----------
 const SEASONS=['Spring','Summer','Fall','Winter'],NIGHTFALL=[20,20,19,18];
