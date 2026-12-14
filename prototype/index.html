@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cat cafe idle prototype</title>
+<meta name="claude:search" content="A playable prototype of a cozy idle cat cafe game. Coins tick up on their own, you buy upgrades, earn while away, ring a bell to summon random cats of four rarities, and franchise for a permanent bonus. A small pixel-art cafe scene shows cats wandering and customers visiting. Similar to idle clicker and incremental games.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+--bg:#79a04a;--bg2:#6e9443;
+--parch:#f8e2b0;--parch2:#f1d396;--ink:#4a2a14;--soft:#8a5a32;
+--wood:#6b3a1f;--wood2:#d9924c;--btn:#d9833a;--btn2:#a85a22;--line:#d9b77a;--gold:#b8780e}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) button:disabled{background:#5a4636;color:#a88c70}:root:not([data-theme=light]){--bg:#22331d;--bg2:#1d2c19;--parch:#3b2a1d;--parch2:#4a3524;--ink:#f7e3c0;--soft:#d2b088;--line:#5a4030;--gold:#f5c542}}
+:root[data-theme=dark] button:disabled{background:#5a4636;color:#a88c70}:root[data-theme=dark]{--bg:#22331d;--bg2:#1d2c19;--parch:#3b2a1d;--parch2:#4a3524;--ink:#f7e3c0;--soft:#d2b088;--line:#5a4030;--gold:#f5c542}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:hidden;
+background:var(--bg);background:var(--bg) repeating-conic-gradient(var(--bg) 0 25%,var(--bg2) 0 50%) 0 0/16px 16px}
+header{background:linear-gradient(#8a4f2a,#6b3a1f);border-bottom:4px solid #3b2010;padding:12px 16px}
+header .in,main{max-width:1240px;margin:0 auto}
+header .in{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:baseline;justify-content:space-between}
+h1,h3,.stat b,button,.lvl,.rar,.clock,.tabs button{font-family:"Pixelify Sans",monospace}
+h1{font-weight:700;font-size:32px;font-size:clamp(28px,4vw,42px);line-height:1.05;margin:0;color:#ffe9b8;text-shadow:3px 3px 0 #3b2010}
+.note{font-size:13px;color:#ffe9b8}
+main{padding:16px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--parch);border:4px solid var(--wood);border-radius:8px;box-shadow:inset 0 0 0 3px var(--wood2),0 5px 0 #3b2010;padding:14px;align-self:start}
+.stats{display:flex;flex-wrap:wrap;gap:8px 22px;margin-bottom:10px}
+.stat b{display:block;font-weight:700;font-size:28px;line-height:1.05}
+.stat span{font-size:13px;color:var(--soft)}
+.stat.coins b{font-size:38px;color:var(--gold)}
+.scene{position:relative}
+canvas#scene{width:100%;height:auto;display:block;image-rendering:pixelated;border:4px solid var(--wood);border-radius:4px;box-shadow:0 0 0 3px var(--wood2);cursor:pointer;background:#c98b52}
+.clock{margin-left:auto;align-self:center;background:var(--parch);color:var(--ink);border:3px solid var(--wood);box-shadow:inset 0 0 0 2px var(--wood2);border-radius:6px;padding:4px 10px;font-size:16px;font-weight:700;pointer-events:none;text-align:right;line-height:1.2}
+.dayend{position:absolute;top:0;right:0;bottom:0;left:0;display:-webkit-box;display:flex;align-items:center;justify-content:center;background:#14183c99;border-radius:4px}.dayend[hidden]{display:none}
+.dayend>div{background:var(--parch);border:4px solid var(--wood);box-shadow:inset 0 0 0 3px var(--wood2);border-radius:8px;padding:14px 20px;text-align:center;max-width:90%}
+.dayend h3{margin:0 0 4px;font-size:24px}.dayend p{margin:4px 0 10px}
+.views{display:flex;gap:6px;margin-bottom:8px}.views:empty{display:none}.views button{padding:6px 14px}
+.views button[aria-pressed=false]{background:var(--parch2);color:var(--ink);text-shadow:none;box-shadow:inset 0 -4px 0 var(--line)}
+.exp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;text-align:left;padding:8px 0;border-top:2px dashed var(--line)}
+.exp b{font-family:'Pixelify Sans',monospace;font-size:17px}.exp p{margin:0;font-size:13px;color:var(--soft)}
+.dayend>div.card2{max-height:92%;overflow:auto}
+.skill{padding:10px 0;border-bottom:2px dashed var(--line)}.skill p{margin:4px 0 0}.skhead{display:flex;justify-content:space-between;align-items:baseline}.skhead b{font:700 19px 'Pixelify Sans',monospace}
+.bar{height:12px;background:var(--parch2);border:2px solid var(--wood);border-radius:4px;overflow:hidden;margin-top:4px}.bar span{display:block;height:100%;background:#5a9a3a}
+.hearts{color:#e8455f;letter-spacing:1px}.why{color:#a83a36;font-family:Nunito,sans-serif;font-size:13px}.welcome{cursor:pointer}.welcome div+div{margin-top:4px}
+.clock small{display:block;font-size:13px;font-weight:500;color:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+button{font-size:17px;font-weight:700;border:3px solid var(--wood);border-radius:6px;padding:8px 14px;min-height:44px;background:var(--btn);color:#fff7e6;cursor:pointer;box-shadow:inset 0 -4px 0 var(--btn2);text-shadow:1px 1px 0 #6b3a1f}
+button:hover:not(:disabled){filter:brightness(1.08)}
+button:active:not(:disabled){box-shadow:inset 0 2px 0 var(--btn2);transform:translateY(1px)}
+button:disabled{background:#d8c29a;color:#8a6a48;box-shadow:none;text-shadow:none;cursor:not-allowed}
+button:focus-visible,select:focus-visible{outline:3px solid #fff1a8;outline-offset:2px}
+button.ghost{background:var(--parch2);color:var(--ink);text-shadow:none;box-shadow:inset 0 -4px 0 var(--line)}
+select{font:16px Nunito,sans-serif;padding:8px;border-radius:6px;border:3px solid var(--wood);background:var(--parch2);color:var(--ink);min-height:44px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{background:var(--parch2);color:var(--ink);text-shadow:none;box-shadow:inset 0 -4px 0 var(--line);padding:6px 12px}
+.tabs button[aria-selected=true]{background:var(--btn);color:#fff7e6;box-shadow:inset 0 -4px 0 var(--btn2);text-shadow:1px 1px 0 #6b3a1f}
+.up{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 6px;border-bottom:2px dashed var(--line)}
+.up:last-child{border:0}
+.up h3{margin:0;font-size:18px;font-weight:700}.up p{margin:0;font-size:13px;color:var(--soft)}
+.up button{min-width:122px}
+.lvl{font-weight:500;font-size:15px;color:var(--btn2)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.card{background:var(--parch2);border:3px solid var(--line);border-radius:6px;padding:8px;text-align:center;font-size:13px}
+.card canvas{width:66px;height:60px;image-rendering:pixelated;display:block;margin:0 auto 4px}
+.card b{display:block;font-size:14px}
+.summon{text-align:center;padding:8px 0}
+.summon canvas{width:154px;height:140px;image-rendering:pixelated;display:block;margin:6px auto;background:var(--parch2);border:3px solid var(--line);border-radius:6px}
+.bell{font-size:22px;padding:12px 24px}
+.shake{animation:sh .5s}
+@keyframes sh{20%{transform:rotate(-6deg)}40%{transform:rotate(6deg)}60%{transform:rotate(-4deg)}80%{transform:rotate(3deg)}}
+@media(prefers-reduced-motion:reduce){.shake{animation:none}}
+.rar{font-weight:700;font-size:20px}
+.welcome{background:var(--parch2);border:3px solid var(--btn);border-radius:6px;padding:10px 14px;margin-bottom:10px}
+.welcome[hidden]{display:none}
+.small{font-size:13px;color:var(--soft)}
+.odds{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;font-size:13px;margin-top:8px}
+.odds span{padding:2px 8px;border-radius:99px;color:#fff}
+.nogap .row>*,.nogap .stats>*,.nogap .tabs>*,.nogap .views>*,.nogap .odds>*,.nogap header .in>*{margin:0 8px 8px 0}
+</style>
+</head>
+<body>
+<header><div class="in"><h1>Cat cafe idle prototype</h1><span class="note">Placeholder art drawn in code. It gets replaced before release.</span></div></header>
+<main>
+<section class="panel">
+  <div class="welcome" id="welcome" hidden></div>
+  <div class="stats">
+    <div class="stat coins"><b id="sCoins">0</b><span>coins</span></div>
+    <div class="stat"><b id="sCps">0</b><span id="sCpsL">coins per second</span></div>
+    <div class="stat"><b id="sFish">0</b><span>fish treats</span></div>
+    <div class="stat"><b id="sBonus">+0%</b><span>cat bonus</span></div>
+    <div class="clock" id="clock"></div>
+  </div>
+  <div class="views" id="views"></div><div class="scene"><canvas id="scene" width="960" height="540" aria-label="The cafe floor, with cats wandering and customers visiting. Click a cat to pet it."></canvas><div class="dayend" id="dayend" hidden></div></div>
+  <div class="row">
+    <button id="serve">Serve a customer</button>
+    <span class="small" id="serveVal"></span>
+    <button class="ghost" id="bed">Go to bed</button>
+    <span style="flex:1"></span>
+    <label class="small" for="speed">Test speed</label>
+    <select id="speed"><option value="1">1x</option><option value="10">10x</option><option value="100">100x</option></select>
+    <button class="ghost" id="reset">Reset save</button>
+  </div>
+  <p class="small">Pet each cat once a day to build friendship hearts and Cat Care skill. The cafe opens at 6:30 am and closes at 9 pm. Go to bed before 2 am. The game saves in this browser and pays overnight-rate earnings for up to 8 hours away.</p>
+</section>
+<section class="panel">
+  <div class="tabs" role="tablist">
+    <button role="tab" data-tab="up" aria-selected="true">Upgrades</button>
+    <button role="tab" data-tab="skills" aria-selected="false">Skills</button>
+    <button role="tab" data-tab="sum" aria-selected="false">Summon</button>
+    <button role="tab" data-tab="cats" aria-selected="false">Cats</button>
+    <button role="tab" data-tab="fr" aria-selected="false">Franchise</button>
+  </div>
+  <div id="pane"></div>
+</section>
+</main>
+<script>
+(function(){var d=document.createElement('div');d.style.display='flex';d.style.flexDirection='column';d.style.rowGap='1px';d.appendChild(document.createElement('div'));d.appendChild(document.createElement('div'));document.body.appendChild(d);var ok=d.scrollHeight===1;d.parentNode.removeChild(d);if(!ok)document.documentElement.className+=' nogap'})();
+{
+const lighten=(h,f)=>'#'+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*(1-f)+255*f).toString(16).padStart(2,'0')).join('');
+const darken=(h,f)=>'#'+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*(1-f)).toString(16).padStart(2,'0')).join('');
+const RAR=[{n:'Common',p:60,b:.01,c:'#8a7f72'},{n:'Uncommon',p:26,b:.025,c:'#3d9a5b'},{n:'Rare',p:10,b:.06,c:'#3a78c9'},{n:'Epic',p:3.2,b:.15,c:'#8e5bc9'},{n:'Legendary',p:.8,b:.4,c:'#c9902a'},{n:'Creator',p:0,b:2,c:'#e8455f'}];
+// hand-made starter cats keep their old ids so saves still work
+const CATS=[
+{id:'mochi',n:'Mochi',r:0,b:'#f4f1ec',a:'#d8cbb8'},{id:'bean',n:'Bean',r:0,b:'#2b2a30',a:'#2b2a30',w:'#3d3b44',e:'#f5d33b'},
+{id:'toast',n:'Toast',r:0,b:'#e39a4c',a:'#b8642a'},{id:'pebble',n:'Pebble',r:0,b:'#9aa0a8',a:'#5f656d'},
+{id:'biscuit',n:'Biscuit',r:0,b:'#d9b98c',a:'#9a7446'},{id:'socks',n:'Socks',r:0,b:'#3b3b40',a:'#f4f1ec',e:'#9fe07a'},
+{id:'maple',n:'Pumpkin',r:1,b:'#c46a2c',a:'#f4f1ec'},{id:'cocoa',n:'Cocoa',r:1,b:'#6b4430',a:'#3a2316',e:'#f5d33b'},
+{id:'luna',n:'Luna',r:1,b:'#c9c4d8',a:'#7d6f9e'},{id:'patches',n:'Patches',r:1,b:'#f4f1ec',a:'#e08a3a'},
+{id:'sushi',n:'Sushi',r:1,b:'#ead9b8',a:'#4e3b2c',e:'#4aa3e0'},
+{id:'sage',n:'Professor Sage',r:2,b:'#8d9bb0',a:'#4b5a73',e:'#f5c542'},{id:'clover',n:'Clover',r:2,b:'#e8e1d2',a:'#8a6a48'},
+{id:'ember',n:'Ember',r:2,b:'#d9532b',a:'#f2c14e'},
+{id:'duchess',n:'Duchess Fluff',r:4,b:'#fff7ea',a:'#f0a6c0',e:'#4aa3e0'},{id:'nova',n:'Nova',r:4,b:'#25244d',a:'#f5e27a',w:'#3a3870',e:'#f5e27a'}];
+CATS.forEach(c=>c.pat='classic');
+// generated collection: about 300 more cats with coat patterns
+{const NAMES='Acorn Alfie Almond Apricot Arlo Ash Aspen Basil Bay Bear Beau Bella Berry Birch Blossom Bonbon Boots Bramble Brie Brownie Bubbles Butter Button Cabbage Cake Calla Camembert Caramel Cashew Cedar Chai Charcoal Cheddar Cherry Chestnut Chickpea Chip Cider Cinder Clementine Cloud Cobble Coco Comet Cookie Copper Cosmo Cricket Crumpet Cupcake Custard Daisy Dandelion Dash Dewdrop Dot Dumpling Dusty Echo Elm Espresso Fennel Fern Fig Finch Flapjack Fudge Garnet Ginger Gnocchi Goose Gouda Gravy Hazel Honey Hops Hugo Indigo Iris Ivy Jam Jasper Jellybean Juniper Kale Kiwi Latte Lemon Lentil Lilac Lima Linden Lotus Lulu Mango Marble Marmalade Marshmallow Matcha Meadow Merry Midnight Millet Milo Minnow Mint Miso Mitten Moss Muffin Mustard Nacho Nectar Nimbus Noodle Nugget Nutmeg Oat Olive Onyx Opal Otto Paprika Parsley Peach Peanut Pear Pepper Petal Pickle Pip Pistachio Plum Poppy Pretzel Puddle Quill Radish Raisin Ravioli Reed Ripple Rosemary Rye Saffron Sesame Shadow Smudge Snickers Sorrel Soot Sparrow Sprout Squash Stormy Sugar Sundae Taffy Tater Tea Thistle Thyme Toffee Tofu Truffle Tulip Twig Udon Velvet Waffle Walnut Wasabi Willow Wren Yam Yuzu Ziggy Zinnia'.split(' ');
+ const TITLES=[[],[],['Little','Captain','Miss','Mister','Sir','Lady','Doctor','Baron'],['Professor','Duchess','Count','Admiral','Countess','Marquis','Duke'],['The Great','Queen','King','Saint','Empress','Lord','Grand']];
+ const COL={black:'#2b2a30',charcoal:'#4a4a52',grey:'#8d939c',blue:'#7d8aa0',silver:'#c8ccd2',white:'#f4f1ec',cream:'#ead9b8',fawn:'#d9b99a',ginger:'#e08a3a',red:'#c4602a',brown:'#7a4f33',chocolate:'#5a3a28',lilac:'#c9bdd0',cinnamon:'#a8633a'};
+ const EYES=['#8fb84a','#f5d33b','#e0a040','#4aa3e0','#c9702a','#6fcf9a'];
+ const PATS=[['solid','tabby','tux','bicolor','mackerel'],['calico','tortie','spotted','van','smoke'],['colorpoint','silvertabby','dilute','marbled','lynx'],['oddeye','chinchilla','ticked','rosette','galaxy'],['aurora','starry','sunset','frost','golden']];
+ const LABEL={solid:'solid',tabby:'tabby',tux:'tuxedo',bicolor:'bicolor',mackerel:'mackerel tabby',calico:'calico',tortie:'tortoiseshell',spotted:'spotted',van:'van',smoke:'smoke',colorpoint:'colorpoint',silvertabby:'silver tabby',dilute:'dilute calico',marbled:'marbled',lynx:'lynx point',oddeye:'odd-eyed',chinchilla:'chinchilla',ticked:'ticked',rosette:'rosetted',galaxy:'galaxy',aurora:'aurora',starry:'starry night',sunset:'sunset',frost:'frost',golden:'golden'};
+ const SPECIAL={aurora:['#b8a6e8','#8fe0d0'],starry:['#1e2350','#3a3f80'],sunset:['#f29a5a','#e8608a'],frost:['#e8f2fa','#a8cce8'],golden:['#f5c542','#d9902a'],galaxy:['#2a1e4a','#6a4ab8']};
+ const R=seeded(2026),pick=a=>a[Math.floor(R()*a.length)],used=new Set(CATS.map(c=>c.n));
+ const counts=[150,80,45,20,9];let k=0;
+ counts.forEach((n,r)=>{for(let j=0;j<n;j++){const pat=PATS[r][j%5];let c1,c2;
+   const keys=Object.keys(COL);c1=COL[pick(keys)];c2=darken(c1,.35);
+   if(pat==='tux'){c1=COL[pick(['black','charcoal','grey','blue','brown'])];c2=COL.white}
+   if(pat==='calico'||pat==='tortie'){c1=COL.black;c2=COL.ginger}if(pat==='dilute'){c1=COL.blue;c2=COL.cream}
+   if(pat==='colorpoint'||pat==='lynx'){c1=pick([COL.cream,COL.white,'#efe3cc']);c2=pick(['#5a3a28','#6a7690','#8a6a7a','#c4602a'])}
+   if(pat==='silvertabby'){c1=COL.silver;c2='#4a4a52'}if(pat==='chinchilla'){c1='#f4f1ec';c2='#c8ccd2'}
+   if(pat==='smoke'){c1=pick([COL.black,COL.blue,COL.charcoal]);c2=COL.silver}
+   if(pat==='van'||pat==='bicolor'){c2=COL.white}
+   if(SPECIAL[pat]){[c1,c2]=SPECIAL[pat]}
+   let nm=pick(NAMES);const ts=TITLES[r];if(ts.length)nm=pick(ts)+' '+nm;let tries=0;while(used.has(nm)&&tries<30){nm=pick(NAMES);if(ts.length)nm=pick(ts)+' '+nm;tries++}if(used.has(nm))nm+=' II';used.add(nm);
+   const colName=Object.keys(COL).find(x=>COL[x]===c1);
+   CATS.push({id:'g'+(k++),n:nm,r,pat,c1,c2,e:pick(EYES),e2:pat==='oddeye'?pick(['#4aa3e0','#f5d33b']):null,long:R()<.22||r>=4,seed:k*7+3,
+    coat:(colName&&!SPECIAL[pat]&&!['calico','tortie','dilute','tux'].includes(pat)?colName+' ':'')+LABEL[pat]})}});
+}
+// the hidden Creator mythic: Maple, a long-haired tortoiseshell with a ginger blaze and green eyes
+CATS.push({id:'creator',n:'Maple',r:5,pat:'maple',c1:'#1e1816',c2:'#b8642a',e:'#8fb84a',long:true,hidden:true,seed:99,coat:'long-haired tortoiseshell'});
+const UPS=[
+{id:'barista',n:'Hire a barista',d:'Brews coffee for walk-ins.',base:15,g:1.17,cps:.5},
+{id:'table',n:'Add a table',d:'More seats, more customers.',base:110,g:1.17,cps:3},
+{id:'tip',n:'Tip jar',d:'Serving by hand earns more.',base:60,g:1.45,tap:1},
+{id:'beds',n:'Cozy cat beds',d:'Every cat bonus +25%.',base:500,g:1.7,beds:1},
+{id:'pastry',n:'Pastry menu',d:'Cakes sell themselves.',base:1200,g:1.17,cps:16},
+{id:'espresso',n:'Espresso machine',d:'Faster drinks all day.',base:13000,g:1.17,cps:80},
+{id:'window',n:'Window seats',d:'Passers-by spot the cats.',base:140000,g:1.17,cps:450},
+{id:'terrace',n:'Garden terrace',d:'Outdoor seating for crowds.',base:2e6,g:1.17,cps:2600}];
+const SUMMON_COST=5,PITY=10,EPIC_PITY=60,OFFLINE_CAP=8*3600,FR_UNLOCK=1e9,NIGHT_RATE=.25,OPEN=390,CLOSE=1260,DAY_END=1560;
+const fresh=()=>({coins:0,run:0,life:0,up:{},fish:10,cats:{},pity:0,epity:0,stars:0,t:Date.now(),dayN:1,clock:360,todayC:0,todayN:0,exp:{},build:null,xp:{},fr:{},pet:{},roster:null,ending:false});
+let s=fresh();
+try{const raw=localStorage.getItem('catcafe-proto');if(raw)s=Object.assign(fresh(),JSON.parse(raw))}catch(e){}
+if(typeof s.build==='string')s.build={id:s.build,left:1};if(s.clock<360)s.clock=360;delete s.closed;
+const save=()=>{s.t=Date.now();try{localStorage.setItem('catcafe-proto',JSON.stringify(s))}catch(e){}};
+const $=id=>document.getElementById(id);
+const fmt=n=>{if(n<10)return (Math.floor(n*10)/10).toString();if(n<1000)return Math.floor(n).toString();const u=['K','M','B','T','Qa','Qi','Sx'];let i=-1;while(n>=1000&&i<u.length-1){n/=1000;i++}return (n<100?n.toFixed(n<10?2:1):Math.floor(n))+u[i]};
+const lv=id=>s.up[id]||0;
+// ---------- skills (Stardew-style XP curve, levels 0 to 10) ----------
+const XP=[100,380,770,1300,2150,3300,4800,6900,10000,15000];
+const SKILLS=[
+{id:'barista',n:'Barista',d:'Serving customers.',perk:l=>`+${l*5}% customer income. Upgrades can go to level ${capOf(l)}.`},
+{id:'care',n:'Cat Care',d:'Petting each cat once a day.',perk:l=>`+${l*6}% to every cat bonus. Friendship grows ${l>=5?'faster':'normally'}.`},
+{id:'scout',n:'Scouting',d:'Ringing the summoning bell.',perk:l=>`Better odds of rare cats, +${Math.floor(l/2)} fish treats each morning${l>=5?', and a 15% chance a ring is free':''}.`},
+{id:'carpentry',n:'Carpentry',d:'Buying upgrades and builds.',perk:l=>`Builds cost ${l*4}% less${l>=5?' and take one night less':''}.`}];
+const sk=id=>{const x=s.xp[id]||0;let l=0;while(l<10&&x>=XP[l])l++;return l};
+function gainXP(id,n){const before=sk(id);s.xp[id]=(s.xp[id]||0)+n;const after=sk(id);if(after>before){const S=SKILLS.find(k=>k.id===id);levelUps.push(`${S.n} reached level ${after}! ${S.perk(after)}`);if(tab==='skills')render()}}
+let levelUps=[];
+const capOf=l=>15+10*l;
+const cost=u=>Math.ceil(u.base*u.g**lv(u.id));
+// ---------- expansions: gated by day and skill, built over several nights ----------
+const EXPS=[
+{id:'tree',n:'Cat tree tower',d:'A tall scratching tower in the cafe. Every cat bonus +25%.',cost:8000,day:2,nights:1},
+{id:'catio',n:'Catio by the lake',d:'An enclosed patio out back, looking over the lake. All income +50%, and room for 12 more cats each day.',cost:60000,day:7,sk:{care:2},nights:2},
+{id:'bakery',n:'Bakery kitchen',d:'Fresh bread and pies baked on site. All income +40%.',cost:250000,day:12,sk:{barista:4},nights:2},
+{id:'dock',n:'Lakeside dock',d:'A little dock over the water with seats for customers. All income +75%.',cost:1e6,day:18,req:'catio',sk:{carpentry:3},nights:3},
+{id:'garden',n:'Catnip garden',d:'Herbs and catnip in raised beds. +3 fish treats every morning.',cost:3e6,day:24,sk:{care:4},nights:2},
+{id:'loft',n:'Reading loft',d:'A cozy upstairs nook with books and cushions. All income +60%.',cost:12e6,day:32,sk:{barista:6},nights:3},
+{id:'boathouse',n:'Boathouse cafe',d:'A second cafe counter by the water. All income doubles.',cost:6e7,day:45,req:'dock',sk:{carpentry:6},nights:4},
+{id:'sanctuary',n:'Cat sanctuary',d:'A quiet retreat for rescued cats. Every cat bonus +50%. Some say something special is drawn to it.',cost:3e8,day:60,sk:{care:7},nights:4}];
+const buildCost=x=>Math.ceil(x.cost*(1-.04*sk('carpentry')));
+const buildNights=x=>Math.max(1,x.nights-(sk('carpentry')>=5?1:0));
+function expBlock(x){if(x.req&&!s.exp[x.req])return 'Needs the '+EXPS.find(y=>y.id===x.req).n.toLowerCase()+' first.';if(s.dayN<x.day)return 'Unlocks on day '+x.day+'.';
+ for(const [k,v] of Object.entries(x.sk||{}))if(sk(k)<v)return 'Needs '+SKILLS.find(z=>z.id===k).n+' level '+v+'.';return ''}
+// ---------- economy ----------
+const fpts=id=>s.fr[id]||0,hearts=id=>Math.min(5,Math.floor(fpts(id)/50));
+const catVal=c=>{const k=s.cats[c.id];return k?RAR[c.r].b*(1+.5*(Math.min(k,10)-1))*(1+.1*hearts(c.id)):0};
+const catBonus=()=>{let t=0;for(const c of CATS)t+=catVal(c);return t*(1+.25*lv('beds'))*(s.exp.tree?1.25:1)*(s.exp.sanctuary?1.5:1)*(1+.06*sk('care'))};
+const mult=()=>(1+catBonus())*(1+.1*s.stars)*(s.exp.catio?1.5:1)*(s.exp.dock?1.75:1)*(s.exp.bakery?1.4:1)*(s.exp.loft?1.6:1)*(s.exp.boathouse?2:1)*(1+.05*sk('barista'));
+const baseCps=()=>UPS.reduce((t,u)=>t+(u.cps||0)*lv(u.id),0);
+const cps=()=>baseCps()*mult();
+const isOpen=()=>s.clock>=OPEN&&s.clock<CLOSE;
+const rateNow=()=>cps()*(isOpen()?1:NIGHT_RATE);
+const tapVal=()=>(1+2*lv('tip'))*mult()+cps()*.05;
+const earn=n=>{s.coins+=n;s.run+=n;s.life+=n;s.todayC=(s.todayC||0)+n};
+// ---------- calendar and weather ----------
+const SEASONS=['Spring','Summer','Fall','Winter'],NIGHTFALL=[20,20,19,18];
+const cal=(d=s.dayN)=>({season:Math.floor((d-1)/28)%4,date:(d-1)%28+1,year:Math.floor((d-1)/112)+1,wd:(d-1)%7});
+function rollWeather(){const c=cal();const ch=[.2,.12,.22,.3][c.season];s.weather=c.date===1?'sun':Math.random()<ch?(c.season===3?'snow':'rain'):'sun'}
+if(!s.weather)rollWeather();
+// offline earnings at the overnight rate
+{const away=Math.min(OFFLINE_CAP,Math.max(0,(Date.now()-s.t)/1000));
+ if(away>60&&cps()>0){const got=cps()*NIGHT_RATE*away;earn(got);
+  const w=$('welcome');w.hidden=false;const h=Math.floor(away/3600),m=Math.floor(away%3600/60);
+  w.textContent=`Welcome back! You were away ${h?h+'h ':''}${m}m. The cats kept things ticking over and earned ${fmt(got)} coins.`;}}
+
+// ---------- sprites (drawn on a 480x270 fine grid; game logic stays in 240x135 world units) ----------
+const norm=a=>{const w=Math.max(...a.map(r=>r.length));return a.map(r=>r.padEnd(w,'.'))};
+const WALK=norm([".b......b.......",".bb....bb.........",".bpb..bpb..........ss",".bpbbbbpb..........sbs","bbhhhhhhbb..........bs","bhhbbbbbhb..........bs","bbeibbeibb.........bs","bbeebbeebb.........bs","bwwwnnwwwb........bs",".bwwwwwwb.hhhhhhhhbs","..bbbbbbhhhhhhhhhhbb","..bwwbbbbbbddbbbbbbs","..bwwwbbbbbddbbbbbss","..bwwwbbbbbbbbbbbsss","...bwwsbbbbbbbbbsss","...bb.bs......bb.bs","...bb.bs......bb.bs","...ww.ww......ww.ww"]);
+const WALK2=norm(WALK.slice(0,15).concat(["....bb.bs....bb.bs","....bb.bs....bb.bs","....ww.ww....ww.ww"]));
+const SIT=norm([".b........b",".bb......bb",".bpb....bpb",".bppbbbbppb","bbhhhhhhhhbb","bhhbbbbbbhhb","bbbeibbeibbb","bbbeebbeebbb","bbwwwnnwwwbb",".bbwwwwwwbb","..bbwwwwbb",".bbbwwwwbbb","bhbwwwwwwbhb","bhbwwwwwwbhb...aa","bbbwwwwwwbbb....b","bbbwwwwwwbbb....b","sbbwwwwwwbbs...bs","ssbbwwwwbbsssssss",".swwsbbswws","..ww....ww"]);
+const SLEEP=norm([".b.....b",".bb...bb",".bpbbbpb....hhhhhhh","bbhhhhhhbhhhhhhhhhhhh","bhbbbbbbhbbbbbddbbbbbb","bkkbbkkbbbbbbbddbbbbbbs","bbbnnbbbbbbbbbbbbbbbbbs","bwwwwwwbbbbbbbbbbbbbbss","sbwwwwbbbbbbbbbbbbbbsss","ssbbbbsssssssssssssss","..aaaaaaaaaa"]);
+const PERSON=norm(["....hhhhhh","...hhhhhhhh","..hhhhhhhhhh","..hhsssssshh","..hssssssssh","..hsessssesh","...srssssrs","....ssssss","....cccccc","..cccccccccc",".cccccccccccc",".cccccccccccc",".ccccccccccdc","sccccccccccccs",".sdccccccccds","..pppppppppp","..pppppppppp","..ppppqqpppp","..pppp..pppp","..pppp..pppp","..pppp..pppp","..oooo..oooo"]);
+const PERSON2=norm(PERSON.slice(0,18).concat(["...ppp..pppp","...ppp..pppp","...ppp...ppp","...ooo...ooo"]));
+const FERN=norm(["......G.....G",".....GG....GG","..G..Gg...Ggg..G","..GG.GgG.GgG..GG","...GGgGGGgG..GGg",".G..GGgGgGG.GgG",".GG..GGgGgGGgG","..GGG.GGgGgGG..G","...GgGGGgGGg.GG","G...GGgGGgGGGg",".GG..GGgGgGG","..GGGGGGgGGGGG","....GGgGgGgGG","...PPPPPPPPPPP","...PRRRRRRRRRP","....PrrrrrrrP","....PrrrrrrrP","....PrrrrrrrP",".....PPPPPPP"]);
+const PLANT={g:'#3f7a3a',G:'#7cbf4e',P:'#6e2f1a',R:'#d9804e',r:'#b8582e'};
+const OUT='#2a1810';
+function spr(ctx,rows,pal,x,y,flip,sc=1,outline=OUT){const w=rows[0].length,h=rows.length,on=(r,i)=>r>=0&&r<h&&i>=0&&i<w&&pal[rows[r][i]];
+ if(outline){ctx.fillStyle=outline;for(let r=-1;r<=h;r++)for(let i=-1;i<=w;i++){if(on(r,i))continue;if(on(r-1,i)||on(r+1,i)||on(r,i-1)||on(r,i+1))ctx.fillRect(x+(flip?w-1-i:i)*sc,y+r*sc,sc,sc)}}
+ for(let r=0;r<h;r++)for(let i=0;i<w;i++){let col=pal[rows[r][i]];if(!col)continue;if(typeof col==='function')col=col(r,i,w,h);ctx.fillStyle=col;ctx.fillRect(x+(flip?w-1-i:i)*sc,y+r*sc,sc,sc)}}
+// ---------- cat coats ----------
+const LONG={};
+function tufted(rows,cols){const w=rows[0].length;let t='';for(let i=0;i<w;i++)t+=cols.includes(i)?'t':'.';return [t].concat(rows)}
+LONG.walk=tufted(WALK,[1,8]);LONG.walk2=tufted(WALK2,[1,8]);LONG.sit=tufted(SIT,[1,10]);LONG.sleep=tufted(SLEEP,[1,7]);
+const HEAD={walk:{cx:[4,5],rows:[2,6]},walk2:{cx:[4,5],rows:[2,6]},sit:{cx:[5,6],rows:[2,6]},sleep:{cx:[3,4],rows:[2,4]}};
+const hsh=(a,b,c)=>((a*73856093)^(b*19349663)^(c*83492791))>>>0;
+function coatColor(c,r,i,w,h,kind){const A=c.c1,B=c.c2,sd=c.seed||1;
+ switch(c.pat){
+ case 'solid':return A;
+ case 'tabby':return (i+(r>>1))%4===0?B:A;
+ case 'mackerel':return i%3===0?B:A;
+ case 'spotted':return hsh(r>>1,i>>1,sd)%5===0?B:A;
+ case 'tux':return r>=h-2?B:A;
+ case 'bicolor':return hsh(r>>2,i>>2,sd)%3===0?B:A;
+ case 'van':return r<=4||(kind.startsWith('walk')&&i>=w-5)?A:'#f4f1ec';
+ case 'calico':{const v=hsh(r>>2,i>>2,sd)%4;return v===0?'#e08a3a':v===1?'#2b2a30':'#f4f1ec'}
+ case 'dilute':{const v=hsh(r>>2,i>>2,sd)%4;return v===0?'#ead9b8':v===1?'#7d8aa0':'#f4f1ec'}
+ case 'tortie':return hsh(r>>1,i>>1,sd)%3===0?B:A;
+ case 'smoke':return r<h*.45?lighten(A,.25):A;
+ case 'colorpoint':case 'lynx':{const pt=r<=2||r>=h-3||(kind.startsWith('walk')&&i>=w-6);return pt?(c.pat==='lynx'&&(r+i)%3===0?lighten(B,.3):B):A}
+ case 'silvertabby':return (i+(r>>1))%3===0?B:A;
+ case 'marbled':return Math.sin(i*.7+r*.9+sd)+Math.sin(i*.3-r*.5)>.8?B:A;
+ case 'chinchilla':return (r+i)%3===0?B:A;
+ case 'ticked':return (r+i)%2?A:lighten(A,.18);
+ case 'rosette':{const v=hsh(r>>1,i>>1,sd)%7;return v===0?B:v===1?darken(B,.4):A}
+ case 'oddeye':return A;
+ case 'galaxy':case 'starry':return hsh(r,i,sd)%19===0?'#fff7c8':(r+i)%5===0?B:A;
+ case 'maple':{const H=HEAD[kind]||HEAD.sit;if(r>=H.rows[0]&&r<=H.rows[1]&&H.cx.includes(i))return B;const v=hsh(r>>1,i>>1,sd)%5;return v===0?B:v===1?'#7a4a2a':A}
+ default:{const t=r/h;return t<.5?A:B}}}
+function catPal(c,sil,kind='sit'){if(sil){const z='#00000040';return {a:z,b:z,e:z,i:z,n:z,k:z,w:z,d:z,h:z,s:z,p:z,t:z}}
+ if(c.pat==='classic')return {a:c.a,b:c.b,d:c.a,w:c.w||lighten(c.b,.5),h:lighten(c.b,.2),s:darken(c.b,.25),p:'#ee9aaa',e:c.e||'#1e1a18',i:'#ffffff',n:'#d9607a',k:'#1e1a18',t:c.b};
+ const body=(f)=>(r,i,w,h)=>f(coatColor(c,r,i,w,h,kind));
+ const tux=c.pat==='tux'||c.pat==='bicolor'||c.pat==='van',maple=c.pat==='maple';
+ return {b:body(x=>x),h:body(x=>lighten(x,.18)),s:body(x=>darken(x,.25)),d:body(x=>darken(x,.15)),a:body(x=>x),t:maple?c.c2:body(x=>x),
+  w:maple?((r,i)=>r<=10?'#c98a5a':hsh(r>>1,i>>1,7)%3===0?'#b8642a':'#2e2420'):tux?'#f4f1ec':body(x=>lighten(x,.45)),p:maple?'#c98a6a':'#ee9aaa',
+  e:c.e2?(r,i,w)=>i<w/2?c.e:c.e2:c.e,i:'#ffffff',n:maple?'#1e1816':'#d9607a',k:'#1e1a18'}}
+function rowsFor(c,kind){const base={walk:WALK,walk2:WALK2,sit:SIT,sleep:SLEEP}[kind];return c.long?LONG[kind]:base}
+function drawCatIcon(cv,c,sil){const x=cv.getContext('2d');x.clearRect(0,0,cv.width,cv.height);const rows=rowsFor(c,'sit'),w=rows[0].length,h=rows.length,sc=Math.max(1,Math.floor(Math.min(cv.width/(w+2),cv.height/(h+2))));spr(x,rows,catPal(c,sil,'sit'),Math.floor((cv.width-w*sc)/2),Math.floor((cv.height-h*sc)/2),false,sc,sil?null:OUT)}
+
+// ---------- scene ----------
+const cv=$('scene'),ctx=cv.getContext('2d');ctx.setTransform(2,0,0,2,0,0);ctx.imageSmoothingEnabled=false;
+const W=240,H=135,FW=480,FH=270;
+const TABLES=[[62,64],[112,64],[162,64],[207,64],[62,104],[112,104],[162,104],[207,104]];
+const SEATS=[];TABLES.forEach(([x,y],i)=>{SEATS.push({x:x-15,y:y-5,t:i},{x:x+10,y:y-5,t:i})});
+let ents=[],people=[],pops=[],spawnT=0;
+const hairs=['#3a2418','#d9a441','#1e1a18','#a0522d','#6b6b6b','#c0392b'],shirts=['#2f7fb5','#d9534f','#5cb85c','#8e6bbf','#f0ad4e','#1f9d8f'];
+const rnd=(a,b)=>a+Math.random()*(b-a);
+// cats move along open lanes so they never cross tables
+const LANES=[[38,45,90,212],[74,85,14,226],[114,121,14,226]],AISLES=[24,82,132];
+const laneOf=y=>LANES.findIndex(l=>y>=l[0]-1&&y<=l[1]+1);
+function spot(z){if(z==='catio')return {x:rnd(34,196),y:rnd(78,118)};const bedN=Math.min(3,lv('beds'));if(bedN&&Math.random()<.25){const i=Math.floor(Math.random()*bedN);return {x:178+i*20,y:115,bed:1}}
+ const l=LANES[Math.random()<.2?0:1+Math.floor(Math.random()*2)];return {x:rnd(l[2],l[3]),y:rnd(l[0],l[1])}}
+function route(e,t){const a=laneOf(e.y),b=laneOf(t.y);if(a===b&&a>=0)return [t];
+ const ax=AISLES.reduce((m,x)=>Math.abs(x-e.x)<Math.abs(m-e.x)?x:m,AISLES[0]);return [{x:ax,y:e.y},{x:ax,y:t.y},t]}
+const CAT_BY={};CATS.forEach(c=>{CAT_BY[c.id]=c});
+function pickRoster(){const owned=CATS.filter(c=>s.cats[c.id]).map(c=>c.id);for(let i=owned.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[owned[i],owned[j]]=[owned[j],owned[i]]}
+ if(s.cats.creator){owned.splice(owned.indexOf('creator'),1);owned.unshift('creator')}
+ s.roster={day:s.dayN,cafe:owned.slice(0,12),catio:s.exp.catio?owned.slice(12,24):[]}}
+function syncCats(){if(!s.roster||s.roster.day!==s.dayN)pickRoster();
+ const want=[...s.roster.cafe.map(id=>[id,'cafe']),...(s.exp.catio?s.roster.catio.map(id=>[id,'catio']):[])];
+ ents=ents.filter(e=>want.some(([id,z])=>id===e.c.id&&z===e.zone));
+ for(const [id,z] of want)if(!ents.find(e=>e.c.id===id)){const c=CAT_BY[id];if(!c)continue;const p=spot(z);ents.push({c,x:p.x,y:p.y,path:[],wait:rnd(0,3),st:'sit',f:0,heart:0,zone:z})}}
+function addCatAtDoor(c){if(!s.roster||s.roster.day!==s.dayN)pickRoster();
+ if(!s.roster.cafe.includes(c.id)){if(s.roster.cafe.length>=12)s.roster.cafe.splice(1,1);s.roster.cafe.push(c.id)}
+ ents=ents.filter(e=>e.zone==='catio'||s.roster.cafe.includes(e.c.id));if(ents.find(e=>e.c===c))return;
+ const p=spot('cafe');ents.push({c,x:3,y:117,path:route({x:3,y:117},p),goal:p,wait:0,st:'walk',f:0,heart:0,zone:'cafe'})}
+// static background on the fine grid, rebuilt when furniture changes
+const bgc=document.createElement('canvas');bgc.width=960;bgc.height=540;const bx=bgc.getContext('2d');bx.setTransform(2,0,0,2,0,0);bx.imageSmoothingEnabled=false;
+let bgKey='';
+function seeded(n){let x=n;return()=>((x=(x*1103515245+12345)%2147483648)/2147483648)}
+function box(c,x,y,w,h,fill,hi,lo){c.fillStyle=OUT;c.fillRect(x-1,y-1,w+2,h+2);c.fillStyle=fill;c.fillRect(x,y,w,h);if(hi){c.fillStyle=hi;c.fillRect(x,y,w,1);c.fillRect(x,y,1,h)}if(lo){c.fillStyle=lo;c.fillRect(x,y+h-1,w,1);c.fillRect(x+w-1,y,1,h)}}
+function buildBg(){const R=seeded(7),c=bx,f=(col,x,y,w,h)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
+ // wallpaper with little flowers
+ f('#efdcab',0,0,FW,48);for(let x=0;x<FW;x+=12)f('#e6cf98',x,0,4,48);
+ for(let y=8,k=0;y<44;y+=16,k++)for(let x=(k%2?14:2);x<FW;x+=24){f('#d98a8a',x,y+1,3,1);f('#d98a8a',x+1,y,1,3);f('#f5d76e',x+1,y+1,1,1);f('#8fae6a',x+3,y+3,2,1)}
+ f('#7a4426',0,0,FW,4);f('#c07a46',0,3,FW,1);
+ // chair rail and wainscot panels
+ f('#e0a060',0,46,FW,1);f('#c07a46',0,47,FW,3);f('#7a4426',0,50,FW,1);f('#9a5b34',0,51,FW,19);
+ for(let x=2;x<FW;x+=40){f('#84492a',x,54,34,13);f('#b8764a',x,54,34,1);f('#b8764a',x,54,1,13);f('#a8653a',x+1,55,32,11)}
+ f('#4a2816',0,70,FW,4);
+ // floor planks
+ const tones=['#c98b52','#c3844a','#cf935a','#c68850'];
+ for(let y=74,row=0;y<FH;y+=12,row++){f(tones[row%4],0,y,FW,12);f('#dba46a',0,y,FW,1);f('#a86c3c',0,y+10,FW,1);f('#7a4426',0,y+11,FW,1);
+  for(let x=(row*29)%73;x<FW;x+=52+Math.floor(R()*40)){f('#7a4426',x,y+1,1,10);f('#5a3220',x+3,y+3,1,1);f('#5a3220',x-3,y+7,1,1)}
+  for(let k=0;k<14;k++){const gx=Math.floor(R()*FW),gy=y+2+Math.floor(R()*7);f('#b07444',gx,gy,5+Math.floor(R()*10),1);if(R()<.15)f('#8d5530',gx+2,gy,2,1)}}
+ // rug
+ f(OUT,167,149,198,44);f('#6a2420',168,150,196,42);f('#a8433a',171,153,190,36);f('#e0b05a',174,156,184,1);f('#e0b05a',174,185,184,1);
+ f('#c75c45',180,161,172,20);for(let x=186;x<350;x+=16){f('#e0b05a',x+3,165,2,2);f('#e0b05a',x+1,167,6,2);f('#e0b05a',x+3,169,2,2);f('#7a2f2a',x+11,170,2,2)}
+ for(let y=152;y<190;y+=3){f('#f3e2c0',164,y,3,1);f('#f3e2c0',365,y,3,1)}
+ // menu board with chalk doodles
+ box(c,190,8,88,40,'#5a3620','#7a4a2b');f('#2e3b33',194,12,80,32);f('#3a4a40',194,12,80,1);
+ for(let i=0;i<4;i++){f('#e9efe6',200,17+i*6,22+(i*11)%20,1);f('#e9efe6',248,17+i*6,8,1)}
+ f('#f2a7c3',254,17,1,1);f('#e9efe6',230,32,10,1);f('#e9efe6',231,33,8,5);f('#e9efe6',239,34,2,2);f('#f2a7c3',258,31,8,3);f('#f5d76e',258,34,8,4);f('#e8455f',261,29,2,2);
+ // shelf with jars and a cactus
+ box(c,430,28,46,3,'#9a5b34','#c07a46');f('#5a3220',434,31,2,6);f('#5a3220',470,31,2,6);
+ [['#d9534f',433],['#f0c75e',446],['#7cbf4e',459]].forEach(([col,x])=>{box(c,x,14,9,13,'#e8f4f8','#ffffff','#c8dce4');f(col,x+1,19,7,7);f('#8a5a32',x,13,9,2)});
+ // counter
+ box(c,14,54,160,38,'#8a4f2a');f('#c07a46',14,54,160,7);f('#e0a060',14,54,160,1);f('#7a4426',14,61,160,1);
+ for(let x=18;x<170;x+=26){f('#7a4426',x,65,22,24);f('#9a5b34',x+1,66,20,22);f('#b06a3c',x+1,66,20,1);f('#6b3a1f',x+20,66,1,22)}
+ // register and cups
+ box(c,140,38,24,16,'#3a2a24','#5a4a44');f('#6b9c8a',143,41,18,7);f('#d9d2c0',143,50,18,3);f('#e8455f',158,42,2,2);
+ for(const x of [24,112,120]){box(c,x,47,7,7,'#fbf3e4','#ffffff','#d8cfc0');f('#6b3a1f',x+1,48,5,1);f('#fbf3e4',x+7,49,2,3)}
+ if(lv('espresso')){box(c,62,28,30,26,'#c0392b','#e0604f','#8a2418');f('#d8d8d8',66,32,22,6);f('#2a1810',73,42,8,3);f('#999',75,45,4,6);box(c,72,49,9,5,'#fbf3e4')}
+ if(lv('pastry')){box(c,32,34,26,20,'#d8eef4','#ffffff','#a8c8d4');['#f2a7c3','#f5d76e','#c07a4a'].forEach((col,i)=>{f(col,35+i*8,44,6,5);f(lighten(col,.4),35+i*8,44,6,1)});f('#fffd',34,36,2,8)}
+ if(lv('window')){box(c,300,74,144,8,'#4a6fa0','#6a91c4','#3a5a85');for(let x=306;x<440;x+=28)f('#e9e2d0',x,75,16,3)}
+ // plants
+ spr(c,FERN,PLANT,452,72,false);spr(c,FERN,PLANT,4,76,true);if(lv('terrace'))spr(c,FERN,PLANT,452,236,false);
+ if(s.exp.tree){box(c,40,240,40,8,'#8a4f2a','#b06a3c');box(c,54,168,12,72,'#d9b77a','#ecd3a0','#b8955a');for(let y=172;y<238;y+=5)f('#b8955a',54,y,12,1);box(c,36,198,48,6,'#8a4f2a','#b06a3c');f('#6a8fc0',38,196,44,3);box(c,42,162,36,7,'#8a4f2a','#b06a3c');f('#c96a8a',44,159,32,4);box(c,44,212,30,24,'#b06a3c','#d9924c','#8a4f2a');f('#3a2010',52,218,14,14);f('#c96a8a',56,239,2,1)}
+ // door and mat
+ box(c,0,232,26,30,'#5a7a3a','#7c9f4e');for(let y=236;y<260;y+=4)f('#4a6a2a',3,y,20,1);f(OUT,0,218,4,52);f('#7a4426',0,219,3,50);
+ // cat beds
+ for(let i=0;i<Math.min(3,lv('beds'));i++){const x=356+i*40,y=240;f(OUT,x,y+1,32,14);f(OUT,x+1,y,30,16);f('#b8433f',x+1,y+1,30,14);f('#e8807a',x+4,y+4,24,7);f('#f3a49c',x+4,y+4,24,1)}
+ // tables and chairs
+ for(let i=0;i<tablesShown();i++){const X=TABLES[i][0]*2,Y=TABLES[i][1]*2;
+  for(const [cx,fl] of [[X-30,0],[X+20,1]]){const bxx=cx+(fl?12:0);box(c,bxx,Y-16,3,20,'#8a4f2a','#b06a3c');f('#a8633a',bxx,Y-13,3,1);box(c,cx,Y,15,4,'#b06a3c','#d9924c','#8a4f2a');f('#6b3a1f',cx+2,Y+5,2,7);f('#6b3a1f',cx+11,Y+5,2,7)}
+  f('#00000030',X-15,Y+13,34,5);
+  f(OUT,X-15,Y-9,34,20);f(OUT,X-16,Y-8,36,18);f('#b06a3c',X-15,Y-8,34,18);f('#d9924c',X-15,Y-8,34,3);f('#c07a46',X-15,Y-5,34,1);f('#8a4f2a',X-15,Y+7,34,3);
+  for(let k=-10;k<16;k+=9)f('#a0603a',X+k,Y-3,5,1);
+  box(c,X-1,Y+11,5,8,'#6b3a1f');
+  box(c,X-2,Y-12,4,6,'#e8f4f8','#ffffff');const fc=['#f2a7c3','#f5d76e','#e8455f','#9ad1f0'][i%4];f('#5a9a3a',X-1,Y-16,1,4);f('#5a9a3a',X+1,Y-17,1,5);f(fc,X-3,Y-19,3,3);f(fc,X+1,Y-21,3,3);f('#fff8',X-3,Y-19,1,1);
+  box(c,X+8,Y-6,6,5,'#fbf3e4','#ffffff');f('#6b3a1f',X+9,Y-5,4,1)}}
+const cbg=document.createElement('canvas');cbg.width=960;cbg.height=540;const cx2=cbg.getContext('2d');cx2.setTransform(2,0,0,2,0,0);cx2.imageSmoothingEnabled=false;let cKey='';
+const SEASON_COL=[{grass:'#7cbf4e',tuft:'#5a9a3a',trees:'#3f6f3a',hill:'#6f9a55',lake:'#3f7fb0'},{grass:'#6fb83e',tuft:'#4a8f2a',trees:'#2f6a2f',hill:'#5f9a45',lake:'#3a7ab0'},{grass:'#b8a24a',tuft:'#9a7a2a',trees:'#c0602a',hill:'#a08a40',lake:'#4a7fa8'},{grass:'#e8eef4',tuft:'#c8d4e0',trees:'#5a7a6a',hill:'#d8e2ea',lake:'#8fb8d8'}];
+function buildCatio(){const SC=SEASON_COL[cal().season],c=cx2,R=seeded(11),g=(col,x,y,w,h)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};c.clearRect(0,0,FW,FH);
+ // hills and tree line
+ for(let x=0;x<FW;x+=2){const h1=Math.round(8+6*Math.sin(x/37)+4*Math.sin(x/13));g(SC.hill,x,40-h1,2,h1+6);const h2=Math.round(6+5*Math.abs(Math.sin(x/9)));g(SC.trees,x,46-h2,2,h2)}
+ // lake
+ g(SC.lake,0,44,FW,78);for(let y=48;y<120;y+=6)g('#4f93c4',0,y,FW,3);g('#7fb8de',0,44,FW,1);
+ for(const [lx,ly] of [[60,70],[90,96],[200,84],[330,64],[250,104]]){g(OUT,lx-1,ly-1,14,8);g('#5a9a3a',lx,ly,12,6);g('#7cbf4e',lx+1,ly,6,2);g('#3f6f3a',lx+6,ly+2,4,1)}
+ g('#f2a7c3',94,94,4,3);g('#fff',95,94,2,1);g('#f2a7c3',334,62,4,3);
+ // reeds
+ for(const rx of [2,10,18,452,460,468]){for(let k=0;k<4;k++){const x=rx+k*2,h=16+((k*7+rx)%10);g('#5a7a2a',x,120-h,1,h);if(k%2)g('#7a4a2a',x-1,120-h,3,6)}}
+ // shore and grass
+ g('#d9c08a',0,118,FW,10);for(let k=0;k<40;k++)g(R()<.5?'#bfa070':'#e8d4a4',Math.floor(R()*FW),119+Math.floor(R()*8),2,1);
+ g(SC.grass,0,126,FW,FH-126);for(let k=0;k<160;k++){const x=Math.floor(R()*FW),y=128+Math.floor(R()*140);g(SC.tuft,x,y,1,3);g(SC.tuft,x+2,y+1,1,2)}
+ for(let k=0;k<18;k++){const x=Math.floor(R()*FW),y=130+Math.floor(R()*136);g(['#f5d76e','#ffffff','#f2a7c3'][k%3],x,y,2,2)}
+ // cafe back wall with door on the left
+ box(c,0,112,44,158,'#9a5b34','#b8764a','#7a4426');for(let y=118;y<FH;y+=10)g('#84492a',0,y,44,1);box(c,12,170,24,44,'#6b3a1f','#8a4f2a');g('#f5c542',30,192,2,2);
+ // deck
+ box(c,60,150,360,112,'#c9955e');for(let y=150;y<262;y+=10){g('#dba46a',60,y,360,1);g('#a8703f',60,y+9,360,1)}for(let k=0;k<20;k++)g('#9a6236',60+Math.floor(R()*350),150+Math.floor(R()*11)*10+2,1,7);
+ // enclosure: back mesh, side posts, top beam
+ c.fillStyle='rgba(40,30,20,.22)';for(let x=62;x<420;x+=5)c.fillRect(x,120,1,30);for(let y=122;y<150;y+=5)c.fillRect(60,y,360,1);
+ for(const px of [60,150,240,330,416]){box(c,px,118,4,px===60||px===416?144:32,'#8a4f2a','#b06a3c')}
+ for(const sx of [60,416]){c.fillStyle='rgba(40,30,20,.18)';for(let y=150;y<262;y+=5)c.fillRect(sx-14,y,14,1)}
+ box(c,56,114,368,5,'#6b3a1f','#8a4f2a');
+ // furniture on the deck: wall steps, hammock, scratching post, bowls, pots
+ for(const [sx,sy] of [[170,140],[196,130],[222,122]]){box(c,sx,sy,22,4,'#8a4f2a','#b06a3c')}
+ g('#6b3a1f',330,196,3,26);g('#6b3a1f',392,196,3,26);c.fillStyle=OUT;for(let x=332;x<394;x++){const y=200+Math.round(8*Math.sin((x-332)/62*Math.PI));c.fillRect(x,y-1,1,6)}c.fillStyle='#d9534f';for(let x=333;x<393;x++){const y=200+Math.round(8*Math.sin((x-332)/62*Math.PI));c.fillRect(x,y,1,4)}c.fillStyle='#f5d76e';for(let x=336;x<392;x+=6){const y=200+Math.round(8*Math.sin((x-332)/62*Math.PI));c.fillRect(x,y+1,2,2)}
+ box(c,96,236,20,6,'#8a4f2a','#b06a3c');box(c,102,196,8,40,'#d9b77a','#ecd3a0','#b8955a');for(let y=200;y<236;y+=5)g('#b8955a',102,y,8,1);box(c,98,192,16,5,'#c96a8a');
+ box(c,140,244,10,4,'#4a8fc0','#7fb8de');box(c,154,244,10,4,'#c07a46','#e0a060');
+ spr(c,FERN,PLANT,64,234,false);spr(c,FERN,PLANT,396,234,true);
+ // dock
+ if(s.exp.dock){box(c,424,56,34,70,'#a8703f','#c9955e','#7a4a2a');for(let y=56;y<126;y+=6)g('#8a5a32',424,y,34,1);box(c,392,52,88,30,'#a8703f','#c9955e','#7a4a2a');for(let x=392;x<480;x+=8)g('#8a5a32',x,52,1,30);for(const px of [394,476,426,454])g('#5a3a20',px,82,3,10);
+  for(const tx of [410,452]){box(c,tx,58,14,8,'#fbf3e4','#ffffff','#d8cfc0');g('#e8455f',tx+5,56,3,3)}}}
+function drawCatio(time){const di=dayInfo();const key=(s.exp.dock?1:0)+'-'+cal().season;if(key!==cKey){cKey=key;buildCatio()}
+ f(di.sky,0,0,FW,40);if(s.weather!=='sun'){f('#c8ced8',40,6,60,8);f('#c8ced8',200,10,80,8);f('#c8ced8',340,4,70,9)}else if(di.dark>.15){f('#f3efd0',400,8,6,6);for(const [sx,sy] of [[40,10],[120,6],[210,14],[300,8],[350,18]])f('#fff7c8',sx,sy,1,1)}else{f('#fff1a8',420,6,10,10);f('#ffffff',60,10,22,4);f('#ffffff',66,7,10,3);f('#ffffff',250,14,18,3)}
+ ctx.drawImage(cbg,0,0,FW,FH);
+ // moving ripples
+ for(let k=0;k<14;k++){const x=((k*71+time/40*(k%2?1:-1))%FW+FW)%FW,y=50+(k*29)%66;f('#a8d4ef',x,y,6+(k%3)*3,1)}
+ // dock customers
+ if(s.exp.dock&&isOpen()&&s.weather==='sun')for(const [i,px] of [[0,398],[1,434],[2,462]])spr(ctx,PERSON.slice(0,17),{h:hairs[i+2],s:'#f3cfa8',e:'#2a1810',r:'#ec9c8c',c:shirts[i+1],d:darken(shirts[i+1],.25),p:'#4a4f6a',q:'#3a3e55'},px,44,i===2);
+ for(const e of ents.filter(e=>e.zone==='catio').sort((a,b)=>a.y-b.y))drawCat(e,time);
+ // string lights along the beam
+ for(let x=64;x<420;x+=14){const y=120+Math.round(3*Math.sin((x-64)/28*Math.PI));f(OUT,x,y,3,4);f(['#f5d76e','#e8455f','#9ad1f0','#7cbf4e'][(x/14|0)%4],x,y,2,3)}
+ weatherFx(time,0,0,FW,FH);
+ if(di.dark>0){ctx.fillStyle=`rgba(20,24,64,${di.dark})`;ctx.fillRect(0,0,FW,FH);for(let x=64;x<420;x+=28){const y=122,gr=ctx.createRadialGradient(x,y,1,x,y,30);gr.addColorStop(0,`rgba(255,210,130,${di.dark*1.3})`);gr.addColorStop(1,'rgba(255,210,130,0)');ctx.fillStyle=gr;ctx.fillRect(x-30,y-30,60,60)}}
+ if(!ents.some(e=>e.zone==='catio')){box(ctx,120,198,240,30,'#f8e2b0','#fff3d0','#d9b77a');ctx.fillStyle='#4a2a14';ctx.font='bold 14px "Pixelify Sans",monospace';ctx.textAlign='center';ctx.fillText('Summon more cats to fill the catio',240,218);ctx.textAlign='left'}
+ ctx.font='bold 12px "Pixelify Sans",monospace';for(const q of pops){ctx.fillStyle=OUT;ctx.fillText(q.t,q.x*2+1,q.y*2+1);ctx.fillStyle=q.col;ctx.fillText(q.t,q.x*2,q.y*2)}
+ clockUI(di)}
+function tablesShown(){return Math.min(8,1+lv('table'))}
+function update(dt){
+ if(!s.ending){const was=isOpen(),adv=dt*speed*10/7;s.clock+=adv;
+  if(isOpen()){s.fishAcc=(s.fishAcc||0)+adv;while(s.fishAcc>=60){s.fishAcc-=60;s.fish++}}
+  if(was&&!isOpen()&&s.clock>=CLOSE)showSummary();
+  if(s.clock>=DAY_END){s.clock=DAY_END;sleep(true);return}}
+ for(const e of ents){e.heart=Math.max(0,e.heart-dt);
+  if(e.st==='walk'){const w=e.path[0];if(!w){e.st=(e.goal&&e.goal.bed)||Math.random()<.3?'sleep':'sit';e.wait=rnd(3,8)}else{const dx=w.x-e.x,dy=w.y-e.y,d=Math.hypot(dx,dy);if(d<1)e.path.shift();else{const v=Math.min(d,22*dt);e.x+=dx/d*v;e.y+=dy/d*v;if(Math.abs(dx)>.5)e.dir=dx>0;e.f+=dt*8}}}
+  else if((e.wait-=dt)<=0){const g=spot(e.zone);e.goal=g;e.path=e.zone==='catio'?[g]:route(e,g);e.st='walk'}}
+ const rate=Math.min(2.2,.15+Math.log10(baseCps()+1)*.35)*(s.weather==='sun'?1:.7);spawnT-=dt;
+ if(isOpen()&&baseCps()>0&&spawnT<=0&&people.length<tablesShown()*2+2){spawnT=1/rate;const free=SEATS.filter(z=>z.t<tablesShown()&&!people.some(p=>p.seat===z));if(free.length){const z=free[Math.floor(Math.random()*free.length)];people.push({x:3,y:124,seat:z,st:'in',sit:rnd(3,6),h:hairs[Math.floor(Math.random()*6)],c:shirts[Math.floor(Math.random()*6)],f:0})}}
+ for(const p of people){const tx=p.st==='out'?3:p.seat.x,ty=p.st==='out'?126:p.seat.y;
+  if(p.st==='sit'){if((p.sit-=dt)<=0||!isOpen()){p.st='out';s.todayN++;gainXP('barista',.25);pop(p.x+3,p.y-4,'+'+fmt(cps()*3))}}
+  else{const dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy);if(d<1){if(p.st==='in')p.st='sit';else p.gone=1}else{const v=Math.min(d,30*dt);p.x+=dx/d*v;p.y+=dy/d*v;p.f+=dt*8;p.dir=dx>0}}}
+ people=people.filter(p=>!p.gone);
+ for(const q of pops){q.y-=10*dt;q.life-=dt}pops=pops.filter(q=>q.life>0);}
+function pop(x,y,t,col){pops.push({x,y,t,life:1.4,col:col||'#ffd34d'})}
+const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+function dayInfo(){const m=s.clock,h=m/60,c=cal(),nf=NIGHTFALL[c.season];
+ let dark=h<6.5?.25*(6.5-h)/.5:0;if(h>nf-2)dark=Math.min(.55,.55*(h-(nf-2))/3);if(s.weather!=='sun')dark=Math.max(dark,.12);
+ const sky=h>=nf+.5?'#26305e':h>=nf-1.5?'#e8875e':h<7?'#e8a87c':s.weather==='sun'?'#9fd3e8':'#9aa8b8';
+ return {h,m,day:s.dayN-1,dark,inDark:dark*.6,sky}}
+function showWelcome(lines){const w=$('welcome');w.hidden=false;w.innerHTML=lines.map(l=>`<div>${l}</div>`).join('')+'<div class="small">Click to dismiss.</div>'}
+$('welcome').addEventListener('click',()=>$('welcome').hidden=true);
+function showSummary(){$('dayend').hidden=false;renderDayEnd();render()}
+const canBuild=x=>!isOpen()&&!s.build&&!s.exp[x.id]&&s.coins>=buildCost(x)&&!expBlock(x);
+function expRows(){return EXPS.filter(x=>!s.exp[x.id]).map(x=>{const why=expBlock(x),queued=s.build&&s.build.id===x.id;
+ return `<div class="exp"><div><b>${x.n}</b><p>${why?`<b class="why">${why}</b> `:''}${x.d} Takes ${buildNights(x)} night${buildNights(x)>1?'s':''}.</p></div>${queued?`<span class="small">Building, ${s.build.left} night${s.build.left>1?'s':''} left</span>`:`<button data-exp="${x.id}" ${canBuild(x)?'':'disabled'}>${fmt(buildCost(x))} coins</button>`}</div>`}).join('')}
+function renderDayEnd(){$('dayend').innerHTML=`<div class="card2"><h3>Closing time!</h3><p>${SEASONS[cal().season]} ${cal().date} is done. You served <b>${s.todayN}</b> customers and earned <b>${fmt(s.todayC)}</b> coins. Overnight the cats earn at a quarter of the daytime rate.</p>
+ <p><button id="eveBtn" class="ghost">Keep the evening going</button> <button id="bedBtn2">Go to bed</button></p><p class="small">Get to bed before 2 am, or you'll pass out and lose some coins.</p>
+ ${EXPS.some(x=>!s.exp[x.id])?`<p class="small">${s.build?'Workers are busy with a build.':'Order a build tonight. Workers start while you sleep.'}</p>${expRows()}`:''}</div>`}
+function sleep(out){let lost=0;if(out){lost=Math.min(Math.floor(s.coins*.1),Math.max(1000,Math.floor(s.todayC*.5)));s.coins-=lost}
+ let done=null;if(s.build){s.build.left--;if(s.build.left<=0){s.exp[s.build.id]=1;done=EXPS.find(x=>x.id===s.build.id);s.build=null;gainXP('carpentry',150)}}
+ s.dayN++;s.clock=360;s.todayC=0;s.todayN=0;s.fishAcc=0;rollWeather();
+ const fish=Math.floor(sk('scout')/2)+(s.exp.garden?3:0);s.fish+=fish;
+ let creator=false;if(!s.cats.creator&&s.exp.sanctuary&&sk('care')>=8&&CATS.filter(c=>s.cats[c.id]).length>=150){s.cats.creator=1;creator=true}
+ s.roster=null;people=[];syncCats();renderViews();$('dayend').hidden=true;
+ const c=cal(),msgs=[];
+ if(out)msgs.push(`You stayed up past 2 am and passed out. You lost ${fmt(lost)} coins.`);
+ msgs.push(`Good morning! It's ${SEASONS[c.season]} ${c.date}, year ${c.year}. ${s.weather==='rain'?"It's raining, so fewer customers today, but cats give extra Cat Care XP.":s.weather==='snow'?'Snow fell overnight. Fewer customers today, but cats give extra Cat Care XP.':'Clear skies today.'}`);
+ if(c.date===1&&s.dayN>1)msgs.push(`A new season begins: ${SEASONS[c.season]}!`);
+ if(fish)msgs.push(`You found ${fish} fish treats by the door.`);
+ if(done)msgs.push(`The ${done.n.toLowerCase()} is finished!`+(done.id==='catio'?' Switch to the Catio view to see it.':''));
+ if(s.build)msgs.push(`The ${EXPS.find(x=>x.id===s.build.id).n.toLowerCase()} needs ${s.build.left} more night${s.build.left>1?'s':''}.`);
+ if(creator)msgs.push('<b>Someone was waiting at the sanctuary gate at dawn: a long-haired tortoiseshell with a ginger blaze and green eyes. Maple, the Creator, has joined your cafe.</b>');
+ showWelcome(msgs);render();save()}
+$('dayend').addEventListener('click',e=>{const b=e.target.closest('[data-exp]');if(b){buyExp(b.dataset.exp);return}
+ if(e.target.id==='eveBtn')$('dayend').hidden=true;if(e.target.id==='bedBtn2')sleep(false)});
+function buyExp(id){const x=EXPS.find(y=>y.id===id);if(!canBuild(x))return;s.coins-=buildCost(x);s.build={id,left:buildNights(x)};gainXP('carpentry',20);if(!$('dayend').hidden)renderDayEnd();render();save()}
+let view='cafe';
+function renderViews(){$('views').innerHTML=s.exp.catio?['cafe','catio'].map(v=>`<button data-view="${v}" aria-pressed="${view===v}">${v==='cafe'?'Cafe':'Catio'}</button>`).join(''):''}
+$('views').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b){view=b.dataset.view;renderViews()}});
+const f=(col,x,y,w,h)=>{ctx.fillStyle=col;ctx.fillRect(x,y,w,h)};
+// sprite cache: each look is drawn once to a small canvas, then stamped, which keeps older phones smooth
+const SC_CACHE={};let scN=0;
+function stamp(key,rows,pal,x,y,flip){let cv=SC_CACHE[key];if(!cv){if(scN>800){for(const k in SC_CACHE)delete SC_CACHE[k];scN=0}
+ cv=document.createElement('canvas');cv.width=rows[0].length+2;cv.height=rows.length+2;const c=cv.getContext('2d');spr(c,rows,pal,1,1,flip);SC_CACHE[key]=cv;scN++}
+ ctx.drawImage(cv,x-1,y-1)}
+function drawCat(e,time){const c=e.c,kind=e.st==='sleep'?'sleep':e.st==='walk'?(Math.floor(e.f)%2?'walk2':'walk'):'sit',rows=rowsFor(c,kind);const bw=rows[0].length,x=Math.round(e.x*2)+Math.floor((24-bw)/2),y=Math.round(e.y*2)+20-rows.length;
+ f('#00000030',x+2,y+rows.length-1,bw-4,3);
+ if(c.r>=4&&Math.floor(time/300)%2){const col=c.r===5?'#ff9fb2':'#ffe98a';f(col,x-4,y+2,2,2);f(col,x+bw+2,y+6,2,2);f(col,x+8,y-5,2,2);f('#fff',x+bw+3,y+7,1,1)}
+ stamp('c'+c.id+kind+(e.st==='walk'&&e.dir?1:0),rows,catPal(c,false,kind),x,y,e.st==='walk'&&e.dir);
+ if(e.st==='sleep'&&Math.floor(time/700)%2){ctx.fillStyle='#fff';ctx.font='bold 10px "Pixelify Sans",monospace';ctx.fillText('z',x+bw-2,y-2);ctx.font='bold 7px "Pixelify Sans",monospace';ctx.fillText('z',x+bw+5,y-8)}
+ if(e.heart>0){const hx=x+6,hy=y-12-Math.round((1.2-e.heart)*10);f(OUT,hx-1,hy,11,6);f(OUT,hx,hy-1,4,1);f(OUT,hx+5,hy-1,4,1);f(OUT,hx+1,hy+6,7,2);f(OUT,hx+3,hy+8,3,1);f('#e8455f',hx,hy,4,3);f('#e8455f',hx+5,hy,4,3);f('#e8455f',hx,hy+2,9,3);f('#e8455f',hx+2,hy+5,5,2);f('#e8455f',hx+4,hy+7,1,1);f('#ffb3c0',hx+1,hy+1,1,1)}}
+function weatherFx(time,x0,y0,w,h){if(s.weather==='sun')return;const snow=s.weather==='snow';ctx.save();ctx.beginPath();ctx.rect(x0,y0,w,h);ctx.clip();
+ for(let k=0;k<Math.floor(w*h/500)+6;k++){const sp=snow?.02:.25,x=x0+((k*53+(snow?Math.sin(time/700+k)*6:time*sp*.3))%w+w)%w,y=y0+((k*97+time*sp)%h);f(snow?'#ffffff':'#c8dcf0',x,y,snow?2:1,snow?2:5)}ctx.restore()}
+
+function draw(time){if(view==='catio'&&s.exp.catio){drawCatio(time);return}
+ const key=[s.exp.tree?1:0,tablesShown(),lv('espresso')>0,lv('pastry')>0,lv('window')>0,lv('terrace')>0,Math.min(3,lv('beds'))].join();
+ if(key!==bgKey){bgKey=key;bx.clearRect(0,0,FW,FH);buildBg()}
+ const di=dayInfo();ctx.drawImage(bgc,0,0,FW,FH);
+ // windows with time-of-day sky and curtains
+ for(const wx of [300,380]){box(ctx,wx,8,60,38,'#8a4f2a','#b06a3c');f(di.sky,wx+4,12,52,30);
+  if(di.dark>.15){f('#fff7c8',wx+12,18,1,1);f('#fff7c8',wx+40,24,1,1);f('#fff7c8',wx+22,32,1,1);f('#fff7c8',wx+46,15,1,1);f('#f3efd0',wx+30,16,4,4);f(di.sky,wx+32,15,3,3)}
+  else if(s.weather==='sun'){f('#ffffff',wx+10,20,12,3);f('#ffffff',wx+13,18,6,2);f('#ffffff',wx+36,28,10,2)}
+  f(SEASON_COL[cal().season].grass,wx+4,38,52,4);weatherFx(time,wx+4,12,52,30);
+  f('#8a4f2a',wx+28,12,4,30);f('#8a4f2a',wx+4,26,52,2);f('#c07a46',wx-3,44,66,4);f(OUT,wx-3,48,66,1);
+  for(const cxx of [wx-2,wx+52]){f(OUT,cxx-1,6,12,38);f('#c9504a',cxx,7,10,36);for(let k=1;k<10;k+=3)f('#a83a36',cxx+k,7,1,36);f('#e07a6a',cxx+1,7,1,36)}
+  f(OUT,wx-4,4,68,4);f('#6b3a1f',wx-3,5,66,2)}
+ // hanging vine pot
+ f('#6b4a2a',282,0,1,10);box(ctx,275,10,15,8,'#b8582e','#d9804e');for(const [vx,vl] of [[274,20],[279,28],[286,16],[290,24]]){for(let k=0;k<vl;k+=3){f(k%6?'#7cbf4e':'#3f7a3a',vx+((k/3)%2),18+k,2,2)}}
+ // lamps
+ for(const lx of [120,224]){f('#2a1810',lx,0,1,12);f(OUT,lx-7,12,15,8);f('#e0a040',lx-6,12,13,6);f('#f5c06a',lx-6,12,13,1);f('#fff1a8',lx-3,18,7,2)}
+ // baristas behind the counter
+ for(let i=0;i<Math.min(3,lv('barista'));i++)spr(ctx,PERSON.slice(0,14),{h:['#3a2418','#d9a441','#1e1a18'][i],s:'#f3cfa8',e:'#2a1810',r:'#ec9c8c',c:'#2e7d5b',d:'#24614a'},40+i*36,31,false);
+ // people and cats, back to front
+ const all=[...people.map(p=>({y:p.y,p})),...ents.filter(e=>e.zone!=='catio').map(e=>({y:e.y,e}))].sort((a,b)=>a.y-b.y);
+ for(const o of all){if(o.p){const p=o.p,sit=p.st==='sit',rows=sit?PERSON.slice(0,17):(Math.floor(p.f)%2?PERSON2:PERSON),x=Math.round(p.x*2),y=Math.round(p.y*2)-(sit?6:12);
+   if(!sit)f('#00000030',x+2,y+21,11,3);stamp('p'+p.h+p.c+(sit?'s':rows===PERSON2?'2':'1')+(p.dir?1:0),rows,{h:p.h,s:'#f3cfa8',e:'#2a1810',r:'#ec9c8c',c:p.c,d:darken(p.c,.25),p:'#4a4f6a',q:'#3a3e55',o:'#3a2418'},x,y,!!p.dir)}
+  else drawCat(o.e,time)}
+ // night tint and warm lamp glow
+ if(di.dark>0){ctx.fillStyle=`rgba(20,24,64,${di.inDark})`;ctx.fillRect(0,0,FW,FH);
+  for(const [gx,gy,r] of [[120,22,92],[224,22,92],[90,60,60]]){const g=ctx.createRadialGradient(gx,gy,4,gx,gy,r);g.addColorStop(0,`rgba(255,200,110,${di.dark*1.4})`);g.addColorStop(1,'rgba(255,200,110,0)');ctx.fillStyle=g;ctx.fillRect(gx-r,gy-r,r*2,r*2)}}
+ if(!ents.some(e=>e.zone!=='catio')){box(ctx,92,198,296,30,'#f8e2b0','#fff3d0','#d9b77a');ctx.fillStyle='#4a2a14';ctx.font='bold 14px "Pixelify Sans",monospace';ctx.textAlign='center';ctx.fillText('Ring the bell to summon your first cat',240,218);ctx.textAlign='left'}
+ ctx.font='bold 12px "Pixelify Sans",monospace';for(const q of pops){ctx.fillStyle=OUT;ctx.fillText(q.t,q.x*2+1,q.y*2+1);ctx.fillStyle=q.col;ctx.fillText(q.t,q.x*2,q.y*2)}
+ clockUI(di)}
+function clockUI(di){const c=cal(),hh=Math.floor(di.h)%24,mm=Math.floor(di.m%60/10)*10;
+ $('clock').innerHTML=`${DAYS[c.wd]}. ${c.date}<small>${(hh+11)%12+1}:${String(mm).padStart(2,'0')} ${hh<12?'am':'pm'}</small><small>${SEASONS[c.season]} · ${s.weather==='rain'?'Rain':s.weather==='snow'?'Snow':'Sunny'} · ${isOpen()?'Open':'Closed'}</small>`}
+cv.addEventListener('click',ev=>{const r=cv.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*W,y=(ev.clientY-r.top)/r.height*H;
+ const e=ents.find(e=>(e.zone==='catio')===(view==='catio'&&!!s.exp.catio)&&x>=e.x-2&&x<=e.x+14&&y>=e.y-3&&y<=e.y+12);
+ if(!e)return;e.heart=1.2;if(e.st==='sleep'){e.st='sit';e.wait=2}
+ if(s.pet[e.c.id]===s.dayN){pop(e.x,e.y-8,'purr','#ffd0dc');return}
+ s.pet[e.c.id]=s.dayN;const before=hearts(e.c.id);s.fr[e.c.id]=Math.min(250,fpts(e.c.id)+(sk('care')>=5?20:15));gainXP('care',s.weather==='sun'?10:15);
+ const v=tapVal()*3+cps()*2;earn(v);pop(e.x,e.y-8,'+'+fmt(v),'#ff9fb2');if(hearts(e.c.id)>before)pop(e.x,e.y-16,e.c.n+' '+'♥'.repeat(hearts(e.c.id)),'#ff6f8a')});
+
+// ---------- UI ----------
+let tab='up';const pane=$('pane');let catFilter='all',catPage=0;
+document.querySelector('.tabs').addEventListener('click',ev=>{const b=ev.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));render()});
+const isCapped=u=>(u.cps||u.id==='table')&&lv(u.id)>=capOf(sk('barista'));
+function odds(){const sc=sk('scout'),p=RAR.slice(0,5).map(r=>r.p);p[2]+=sc*.6;p[3]+=sc*.25;p[4]+=sc*.08;p[0]-=sc*.93;return p}
+function render(){
+ if(tab==='up')pane.innerHTML=`<h3 style="margin:0 0 4px">Expansions</h3><p class="small" style="margin:0">${EXPS.some(x=>s.exp[x.id])?'Built: '+EXPS.filter(x=>s.exp[x.id]).map(x=>x.n).join(', ')+'.':'None built yet.'} ${isOpen()?'Builds are ordered after closing at 9 pm.':'You can order a build tonight.'}</p>${expRows()}<h3 style="margin:14px 0 0">Upgrades</h3>`+UPS.map(u=>`<div class="up"><div><h3>${u.n} <span class="lvl">Lv ${lv(u.id)}</span></h3><p>${u.d} ${u.cps?`+${fmt(u.cps)}/s each before bonuses.`:''}</p></div><button data-buy="${u.id}">${isCapped(u)?'Max for now':fmt(cost(u))+' coins'}</button></div>`).join('')+`<p class="small">Coin upgrades are capped at level ${capOf(sk('barista'))}. Raise your Barista skill to go higher.</p>`;
+ if(tab==='skills')pane.innerHTML=`<p class="small" style="margin-top:0">Skills level up from 0 to 10 as you play, like farming in a cozy sim. They rise slowly, over weeks of in-game days.</p>`+SKILLS.map(k=>{const l=sk(k.id),x=s.xp[k.id]||0,lo=l?XP[l-1]:0,hi=XP[l]||XP[9],pc=l>=10?100:Math.floor((x-lo)/(hi-lo)*100);
+  return `<div class="skill"><div class="skhead"><b>${k.n}</b><span class="lvl">Level ${l}</span></div><div class="bar"><span style="width:${pc}%"></span></div><p class="small">${l>=10?'Mastered!':`${fmt(x)} / ${fmt(hi)} XP.`} Earned by ${k.d.toLowerCase()}</p><p>${k.perk(l)}</p></div>`}).join('');
+ if(tab==='sum'){const p=odds();pane.innerHTML=`<div class="summon"><p>Spend fish treats to ring the cafe bell. A random cat walks in. Duplicates level up the cat you already have, up to level 10.</p>
+  <button class="bell" id="bell">Ring the bell (${SUMMON_COST} fish treats)</button>
+  <div class="odds">${RAR.slice(0,5).map((r,i)=>`<span style="background:${r.c}">${r.n} ${p[i].toFixed(i>=3?2:1)}%</span>`).join('')}</div>
+  <p class="small">You earn 1 fish treat for every hour the cafe is open. Rare or better within ${PITY} rings (${PITY-s.pity} to go). Epic or better within ${EPIC_PITY} rings (${EPIC_PITY-s.epity} to go).</p><div id="result"></div></div>`}
+ if(tab==='cats'){const all=CATS.filter(c=>!c.hidden||s.cats[c.id]),found=all.filter(c=>s.cats[c.id]).length;
+  const list=all.filter(c=>catFilter==='all'||(catFilter==='found'?s.cats[c.id]:catFilter==='missing'?!s.cats[c.id]:c.r===+catFilter));const pages=Math.max(1,Math.ceil(list.length/40));catPage=Math.min(catPage,pages-1);
+  const opts=[['all','All'],['found','Found'],['missing','Missing'],...RAR.slice(0,5).map((r,i)=>[String(i),r.n])];
+  pane.innerHTML=`<p style="margin-top:0">${found} of ${CATS.filter(c=>!c.hidden).length} cats found${s.cats.creator?' plus the hidden Creator':''}. Total cat bonus +${Math.round(catBonus()*100)}%.</p>
+  ${!s.cats.creator&&sk('care')>=3?`<p class="small"><i>Rumor has it a very special cat watches over keepers who build a sanctuary, master the art of cat care, and gather a great many cats.</i></p>`:''}
+  <div class="row" style="margin:0 0 8px"><select id="catFilter">${opts.map(([v,n])=>`<option value="${v}" ${catFilter===v?'selected':''}>${n}</option>`).join('')}</select>
+  <button class="ghost" id="pgPrev" ${catPage?'':'disabled'}>Prev</button><span class="small">Page ${catPage+1} of ${pages}</span><button class="ghost" id="pgNext" ${catPage<pages-1?'':'disabled'}>Next</button></div>
+  <div class="grid">${list.slice(catPage*40,catPage*40+40).map(c=>{const k=s.cats[c.id];return `<div class="card"><canvas width="66" height="60" data-cat="${c.id}"></canvas><b>${k?c.n:'???'}</b><span style="color:${RAR[c.r].c}">${RAR[c.r].n}</span>${k?`<br>${c.coat||''}<br>Lv ${k} · +${(catVal(c)*100).toFixed(1)}%<br><span class="hearts">${'♥'.repeat(hearts(c.id))}${'♡'.repeat(5-hearts(c.id))}</span>${s.pet[c.id]===s.dayN?' <span class="small">petted</span>':''}`:''}</div>`}).join('')}</div>`;
+  pane.querySelectorAll('[data-cat]').forEach(el=>{const c=CAT_BY[el.dataset.cat];drawCatIcon(el,c,!s.cats[c.id])})}
+ if(tab==='fr'){const g=frGain();pane.innerHTML=`<h3 style="margin-top:0">Franchise the cafe</h3><p>Sell this cafe's equipment and start fresh in a bigger town. Coins and upgrades reset. Your cats, skills, friendships and buildings stay, and each franchise star adds +10% to all income for good.</p>
+  <p>Stars now: <b>${s.stars}</b> (+${s.stars*10}%)<br>Coins earned since the last franchise: <b>${fmt(s.run)}</b><br>${s.run<FR_UNLOCK?`Unlocks at ${fmt(FR_UNLOCK)} coins earned.`:`You would gain <b>${g}</b> star${g===1?'':'s'}.`}</p>
+  <button id="franchise" ${g<1?'disabled':''}>Franchise for ${g} star${g===1?'':'s'}</button>`}
+ tick();}
+const frGain=()=>s.run<FR_UNLOCK?0:Math.floor(Math.sqrt(s.run/FR_UNLOCK));
+pane.addEventListener('change',ev=>{if(ev.target.id==='catFilter'){catFilter=ev.target.value;catPage=0;render()}});
+pane.addEventListener('click',ev=>{
+ const xb=ev.target.closest('[data-exp]');if(xb){buyExp(xb.dataset.exp);return}
+ if(ev.target.id==='pgPrev'){catPage--;render();return}if(ev.target.id==='pgNext'){catPage++;render();return}
+ const b=ev.target.closest('[data-buy]');if(b){const u=UPS.find(x=>x.id===b.dataset.buy),c=cost(u);if(s.coins>=c&&!isCapped(u)){s.coins-=c;s.up[u.id]=lv(u.id)+1;gainXP('carpentry',4);render();save()}return}
+ if(ev.target.id==='bell')ring();
+ if(ev.target.id==='franchise'){const g=frGain();if(g<1)return;s.stars+=g;s.coins=0;s.run=0;s.up={};people=[];save();render()}});
+function ring(){if(s.fish<SUMMON_COST)return;let free=sk('scout')>=5&&Math.random()<.15;if(!free)s.fish-=SUMMON_COST;s.pity++;s.epity++;let r;
+ if(s.epity>=EPIC_PITY)r=Math.random()<.2?4:3;else if(s.pity>=PITY)r=Math.random()<.2?3:2;else{const p=odds(),x=Math.random()*100;r=x<p[4]?4:x<p[4]+p[3]?3:x<p[4]+p[3]+p[2]?2:x<p[4]+p[3]+p[2]+p[1]?1:0}
+ if(r>=2)s.pity=0;if(r>=3)s.epity=0;
+ let c;if(!s.cats.creator&&sk('care')>=5&&Math.random()<.0002)c=CAT_BY.creator;else{const pool=CATS.filter(x=>x.r===r&&!x.hidden);c=pool[Math.floor(Math.random()*pool.length)]}
+ r=c.r;s.cats[c.id]=Math.min(10,(s.cats[c.id]||0)+1);const k=s.cats[c.id];gainXP('scout',15+[0,5,15,40,100,300][r]);save();render();
+ const bell=$('bell');bell.classList.remove('shake');void bell.offsetWidth;bell.classList.add('shake');
+ const res=$('result');res.innerHTML=`<canvas width="154" height="140"></canvas><div class="rar" style="color:${RAR[r].c}">${r===5?'Hidden mythic: Creator':RAR[r].n}</div><b>${k===1?'New cat! '+c.n+' joined the cafe.':c.n+' is now level '+k+'.'}</b><br><span class="small">${c.coat||''}${free?' · This ring was free (Scouting perk).':''}</span>`;
+ drawCatIcon(res.querySelector('canvas'),c,false);if(k===1)addCatAtDoor(c)}
+$('serve').addEventListener('click',()=>{if(!isOpen()){pop(30,24,'The cafe is closed','#ffd0dc');return}const v=tapVal();earn(v);gainXP('barista',1);pop(rnd(20,70),24,'+'+fmt(v))});
+$('bed').addEventListener('click',()=>sleep(false));
+$('reset').addEventListener('click',ev=>{const b=ev.target;if(b.dataset.sure){s=fresh();rollWeather();ents=[];people=[];s.roster=null;syncCats();renderViews();save();b.textContent='Reset save';delete b.dataset.sure;$('welcome').hidden=true;$('dayend').hidden=true;render()}else{b.dataset.sure=1;b.textContent='Click again to wipe'}});
+let speed=1;$('speed').addEventListener('change',e=>speed=+e.target.value);
+function tick(){$('sCoins').textContent=fmt(s.coins);$('sCps').textContent=fmt(rateNow());$('sCpsL').textContent=isOpen()?'coins per second':'coins per second (overnight)';$('sFish').textContent=s.fish;
+ $('sBonus').textContent='+'+Math.round((mult()-1)*100)+'%';$('serveVal').textContent=isOpen()?'+'+fmt(tapVal())+' per serve':'Closed for the night';
+ $('bed').disabled=isOpen()||s.clock<CLOSE;$('serve').disabled=!isOpen();
+ document.querySelectorAll('[data-exp]').forEach(b=>{b.disabled=!canBuild(EXPS.find(y=>y.id===b.dataset.exp))});
+ pane.querySelectorAll('[data-buy]').forEach(b=>{const u=UPS.find(x=>x.id===b.dataset.buy);b.disabled=isCapped(u)||s.coins<cost(u)});
+ const bell=$('bell');if(bell)bell.disabled=s.fish<SUMMON_COST;const fr=$('franchise');if(fr)fr.disabled=frGain()<1;
+ if(levelUps.length){const w=$('welcome');if(w.hidden){w.innerHTML='<div class="small">Click to dismiss.</div>';w.hidden=false}w.insertAdjacentHTML('afterbegin',levelUps.map(l=>`<div><b>${l}</b></div>`).join(''));levelUps=[]}}
+let last=performance.now(),acc=0,saveT=0,wasOpen=isOpen();
+function loop(now){const real=Math.min(.25,(now-last)/1000);last=now;const dt=real*speed;
+ earn(rateNow()*dt);update(real);draw(now);if(isOpen()!==wasOpen){wasOpen=isOpen();render()}acc+=real;if(acc>.2){acc=0;tick()}saveT+=real;if(saveT>5){saveT=0;save()}requestAnimationFrame(loop)}
+document.addEventListener('visibilitychange',save);addEventListener('pagehide',save);
+syncCats();renderViews();render();if(!isOpen()&&s.clock>=CLOSE)showSummary();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
