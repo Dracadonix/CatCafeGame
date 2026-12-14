@@ -408,6 +408,8 @@ function buildBg(){const R=seeded(7),c=bx,f=(col,x,y,w,h)=>{c.fillStyle=col;c.fi
  // shelf with jars and a cactus
  box(c,430,28,46,3,'#9a5b34','#c07a46');f('#5a3220',434,31,2,6);f('#5a3220',470,31,2,6);
  [['#d9534f',433],['#f0c75e',446],['#7cbf4e',459]].forEach(([col,x])=>{box(c,x,14,9,13,'#e8f4f8','#ffffff','#c8dce4');f(col,x+1,19,7,7);f('#8a5a32',x,13,9,2)});
+ // baristas stand behind the counter: drawn first so the counter covers them from the waist down
+ for(let i=0;i<Math.min(3,lv('barista'));i++){const bxp=[98,122,16][i];spr(c,PERSON.slice(0,18),{h:['#3a2418','#d9a441','#1e1a18'][i],s:'#f3cfa8',e:'#2a1810',r:'#ec9c8c',c:'#2e7d5b',d:'#24614a',p:'#4a4f6a',q:'#3a3e55'},bxp,31,i===1);f('#f8f0e0',bxp+4,40,6,14);f('#d8cfc0',bxp+4,40,6,1)}
  // counter
  box(c,14,54,160,38,'#8a4f2a');f('#c07a46',14,54,160,7);f('#e0a060',14,54,160,1);f('#7a4426',14,61,160,1);
  for(let x=18;x<170;x+=26){f('#7a4426',x,65,22,24);f('#9a5b34',x+1,66,20,22);f('#b06a3c',x+1,66,20,1);f('#6b3a1f',x+20,66,1,22)}
@@ -626,7 +628,7 @@ function drawArea(id,time){const di=dayInfo();if(id!=='loft'){f(di.sky,0,0,FW,50
  if(id!=='loft')weatherFx(time,0,0,FW,FH);
  if(di.dark>0){ctx.fillStyle=`rgba(20,24,60,${id==='loft'?(di.inDark||0):di.dark})`;ctx.fillRect(0,0,FW,FH)}}
 function draw(time){if(view==='catio'&&s.exp.catio){drawCatio(time);return}if(view!=='cafe'&&s.exp[view]){drawArea(view,time);return}
- const key=[s.exp.tree?1:0,tablesShown(),lv('espresso')>0,lv('pastry')>0,lv('window')>0,lv('terrace')>0,Math.min(3,lv('beds'))].join();
+ const key=[Math.min(3,lv('barista')),s.exp.tree?1:0,tablesShown(),lv('espresso')>0,lv('pastry')>0,lv('window')>0,lv('terrace')>0,Math.min(3,lv('beds'))].join();
  if(key!==bgKey){bgKey=key;bx.clearRect(0,0,FW,FH);buildBg()}
  const di=dayInfo();ctx.drawImage(bgc,0,0,FW,FH);
  // windows with time-of-day sky and curtains
@@ -642,7 +644,7 @@ function draw(time){if(view==='catio'&&s.exp.catio){drawCatio(time);return}if(vi
  // lamps
  for(const lx of [120,224]){f('#2a1810',lx,0,1,12);f(OUT,lx-7,12,15,8);f('#e0a040',lx-6,12,13,6);f('#f5c06a',lx-6,12,13,1);f('#fff1a8',lx-3,18,7,2)}
  // baristas behind the counter
- for(let i=0;i<Math.min(3,lv('barista'));i++)spr(ctx,PERSON.slice(0,14),{h:['#3a2418','#d9a441','#1e1a18'][i],s:'#f3cfa8',e:'#2a1810',r:'#ec9c8c',c:'#2e7d5b',d:'#24614a'},40+i*36,31,false);
+ // (baristas are drawn into the background, behind the counter)
  // people and cats, back to front
  const all=[...people.map(p=>({y:p.y,p})),...ents.filter(e=>e.zone!=='catio').map(e=>({y:e.y,e}))].sort((a,b)=>a.y-b.y);
  for(const o of all){if(o.p){const p=o.p,sit=p.st==='sit',rows=sit?PERSON.slice(0,17):(Math.floor(p.f)%2?PERSON2:PERSON),x=Math.round(p.x*2),y=Math.round(p.y*2)-(sit?6:12);
