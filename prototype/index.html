@@ -335,11 +335,11 @@ function pickRoster(){const owned=CATS.filter(c=>s.cats[c.id]).map(c=>c.id);for(
  s.roster={day:s.dayN,cafe:owned.slice(0,12),catio:s.exp.catio?owned.slice(12,24):[]}}
 function syncCats(){if(!s.roster||s.roster.day!==s.dayN)pickRoster();
  const want=[...s.roster.cafe.map(id=>[id,'cafe']),...(s.exp.catio?s.roster.catio.map(id=>[id,'catio']):[])];
- ents=ents.filter(e=>want.some(([id,z])=>id===e.c.id&&z===e.zone));
+ ents=ents.filter(e=>e.cameo||want.some(([id,z])=>id===e.c.id&&z===e.zone));
  for(const [id,z] of want)if(!ents.find(e=>e.c.id===id)){const c=CAT_BY[id];if(!c)continue;const p=spot(z);ents.push({c,x:p.x,y:p.y,path:[],wait:rnd(0,3),st:'sit',f:0,heart:0,zone:z})}}
 function addCatAtDoor(c){if(!s.roster||s.roster.day!==s.dayN)pickRoster();
  if(!s.roster.cafe.includes(c.id)){if(s.roster.cafe.length>=12)s.roster.cafe.splice(1,1);s.roster.cafe.push(c.id)}
- ents=ents.filter(e=>e.zone==='catio'||s.roster.cafe.includes(e.c.id));if(ents.find(e=>e.c===c))return;
+ ents=ents.filter(e=>e.cameo||e.zone==='catio'||s.roster.cafe.includes(e.c.id));if(ents.find(e=>e.c===c))return;
  const p=spot('cafe');ents.push({c,x:3,y:117,path:route({x:3,y:117},p),goal:p,wait:0,st:'walk',f:0,heart:0,zone:'cafe'})}
 // static background on the fine grid, rebuilt when furniture changes
 const bgc=document.createElement('canvas');bgc.width=960;bgc.height=540;const bx=bgc.getContext('2d');bx.setTransform(2,0,0,2,0,0);bx.imageSmoothingEnabled=false;
@@ -445,14 +445,18 @@ function drawCatio(time){const di=dayInfo();const key=(s.exp.dock?1:0)+'-'+cal()
  ctx.font='bold 12px "Pixelify Sans",monospace';for(const q of pops){ctx.fillStyle=OUT;ctx.fillText(q.t,q.x*2+1,q.y*2+1);ctx.fillStyle=q.col;ctx.fillText(q.t,q.x*2,q.y*2)}
  clockUI(di)}
 function tablesShown(){return Math.min(8,1+lv('table'))}
+let cameoT=rnd(90,240);
 function update(dt){
  if(!s.ending){const was=isOpen(),adv=dt*speed*10/7;s.clock+=adv;
   if(isOpen()){s.fishAcc=(s.fishAcc||0)+adv;while(s.fishAcc>=60){s.fishAcc-=60;s.fish++}}
   if(was&&!isOpen()&&s.clock>=CLOSE)showSummary();
   if(s.clock>=DAY_END){s.clock=DAY_END;sleep(true);return}}
  for(const e of ents){e.heart=Math.max(0,e.heart-dt);
-  if(e.st==='walk'){const w=e.path[0];if(!w){e.st=(e.goal&&e.goal.bed)||Math.random()<.3?'sleep':'sit';e.wait=rnd(3,8)}else{const dx=w.x-e.x,dy=w.y-e.y,d=Math.hypot(dx,dy);if(d<1)e.path.shift();else{const v=Math.min(d,22*dt);e.x+=dx/d*v;e.y+=dy/d*v;if(Math.abs(dx)>.5)e.dir=dx>0;e.f+=dt*8}}}
-  else if((e.wait-=dt)<=0){const g=spot(e.zone);e.goal=g;e.path=e.zone==='catio'?[g]:route(e,g);e.st='walk'}}
+  if(e.st==='walk'){const w=e.path[0];if(!w&&e.leaving){e.gone=1;continue}if(!w){e.st=(e.goal&&e.goal.bed)||Math.random()<.3?'sleep':'sit';e.wait=rnd(3,8)}else{const dx=w.x-e.x,dy=w.y-e.y,d=Math.hypot(dx,dy);if(d<1)e.path.shift();else{const v=Math.min(d,22*dt);e.x+=dx/d*v;e.y+=dy/d*v;if(Math.abs(dx)>.5)e.dir=dx>0;e.f+=dt*8}}}
+  else if((e.wait-=dt)<=0){if(e.cameo){e.leaving=1;e.st='walk';e.path=route(e,{x:3,y:117});continue}const g=spot(e.zone);e.goal=g;e.path=e.zone==='catio'?[g]:route(e,g);e.st='walk'}}
+ ents=ents.filter(e=>!e.gone);
+ // Maple, the hidden Creator cat, sometimes peeks in before she has been found
+ cameoT-=dt*speed;if(cameoT<=0){cameoT=rnd(240,600);if(!s.cats.creator&&isOpen()&&!ents.some(e=>e.cameo)){const g=spot('cafe');ents.push({c:CAT_BY.creator,x:3,y:117,path:route({x:3,y:117},g),goal:g,wait:rnd(5,9),st:'walk',f:0,heart:0,zone:'cafe',cameo:1})}}
  const rate=Math.min(2.2,.15+Math.log10(baseCps()+1)*.35)*(s.weather==='sun'?1:.7);spawnT-=dt;
  if(isOpen()&&baseCps()>0&&spawnT<=0&&people.length<tablesShown()*2+2){spawnT=1/rate;const free=SEATS.filter(z=>z.t<tablesShown()&&!people.some(p=>p.seat===z));if(free.length){const z=free[Math.floor(Math.random()*free.length)];people.push({x:3,y:124,seat:z,st:'in',sit:rnd(3,6),h:hairs[Math.floor(Math.random()*6)],c:shirts[Math.floor(Math.random()*6)],f:0})}}
  for(const p of people){const tx=p.st==='out'?3:p.seat.x,ty=p.st==='out'?126:p.seat.y;
@@ -618,6 +622,7 @@ cv.addEventListener('click',ev=>{const r=cv.getBoundingClientRect(),x=(ev.client
  if((view!=='cafe'&&view!=='catio')||Date.now()-swiped<300)return;
  const e=ents.find(e=>(e.zone==='catio')===(view==='catio'&&!!s.exp.catio)&&x>=e.x-2&&x<=e.x+14&&y>=e.y-3&&y<=e.y+12);
  if(!e)return;e.heart=1.2;if(e.st==='sleep'){e.st='sit';e.wait=2}
+ if(e.cameo){e.heart=0;pop(e.x,e.y-8,'...she slips away','#ff9fb2');if(!e.leaving){e.leaving=1;e.st='walk';e.path=route(e,{x:3,y:117})}return}
  if(s.pet[e.c.id]===s.dayN){pop(e.x,e.y-8,'purr','#ffd0dc');return}
  s.pet[e.c.id]=s.dayN;const before=hearts(e.c.id);s.fr[e.c.id]=Math.min(250,fpts(e.c.id)+(sk('care')>=5?20:15));gainXP('care',s.weather==='sun'?10:15);
  const v=tapVal()*3+cps()*2;earn(v);pop(e.x,e.y-8,'+'+fmt(v),'#ff9fb2');if(hearts(e.c.id)>before)pop(e.x,e.y-16,e.c.n+' '+'♥'.repeat(hearts(e.c.id)),'#ff6f8a')});
