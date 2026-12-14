@@ -36,7 +36,7 @@ canvas#scene{width:100%;height:auto;display:block;image-rendering:pixelated;bord
 .dayend{position:absolute;top:0;right:0;bottom:0;left:0;display:-webkit-box;display:flex;align-items:center;justify-content:center;background:#14183c99;border-radius:4px}.dayend[hidden]{display:none}
 .dayend>div{background:var(--parch);border:4px solid var(--wood);box-shadow:inset 0 0 0 3px var(--wood2);border-radius:8px;padding:14px 20px;text-align:center;max-width:90%}
 .dayend h3{margin:0 0 4px;font-size:24px}.dayend p{margin:4px 0 10px}
-.views{display:flex;gap:6px;margin-bottom:8px}.views:empty{display:none}.views button{padding:6px 14px}
+
 .views button[aria-pressed=false]{background:var(--parch2);color:var(--ink);text-shadow:none;box-shadow:inset 0 -4px 0 var(--line)}
 .exp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;text-align:left;padding:8px 0;border-top:2px dashed var(--line)}
 .exp b{font-family:'Pixelify Sans',monospace;font-size:17px}.exp p{margin:0;font-size:13px;color:var(--soft)}
@@ -107,6 +107,12 @@ body.sheet-open .tut{position:fixed;top:8px;left:50%;-webkit-transform:translate
 .node.next{border-color:var(--btn);-webkit-animation:tutpulse 1.6s infinite;animation:tutpulse 1.6s infinite}
 .link{-webkit-box-flex:1;flex:1;height:4px;background:var(--line);min-width:4px}.link.on{background:var(--btn2)}
 .miles{display:-webkit-box;display:flex;font-size:12px;color:var(--soft)}.miles div{-webkit-box-flex:1;flex:1}.miles b{color:var(--ink)}
+.views{position:absolute;top:6px;left:50%;-webkit-transform:translateX(-50%);transform:translateX(-50%);z-index:3;margin:0;display:block;text-align:center;pointer-events:none}
+.views .aname{display:inline-block;background:#2a1810cc;color:#fff7e6;font:13px/1.2 "Pixelify Sans",monospace;padding:4px 10px;border-radius:10px}
+.views .dots{margin-top:3px}.views .dots i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#ffffff88;margin:0 2px;border:1px solid #2a1810}.views .dots i.on{background:#ffd34d}
+.arr{position:absolute;top:50%;margin-top:-18px;width:30px;height:36px;padding:0;z-index:3;font-size:20px;line-height:32px;border-radius:8px;opacity:.8}
+.arr.l{left:6px}.arr.r{right:6px}.arr[hidden]{display:none}
+.scene canvas{touch-action:pan-y}
 </style>
 </head>
 <body>
@@ -121,7 +127,7 @@ body.sheet-open .tut{position:fixed;top:8px;left:50%;-webkit-transform:translate
     <div class="stat"><b id="sBonus">+0%</b><span>cat bonus</span></div>
     <div class="clock" id="clock"></div>
   </div>
-  <div class="views" id="views"></div><div class="scene"><canvas id="scene" width="960" height="540" aria-label="The cafe floor, with cats wandering and customers visiting. Click a cat to pet it."></canvas><div class="dayend" id="dayend" hidden></div></div>
+  <div class="scene"><div class="views" id="views" aria-live="polite"></div><button class="arr l" id="arrL" aria-label="Previous area" hidden>&#x2039;</button><button class="arr r" id="arrR" aria-label="Next area" hidden>&#x203A;</button><canvas id="scene" width="960" height="540" aria-label="The cafe floor, with cats wandering and customers visiting. Click a cat to pet it."></canvas><div class="dayend" id="dayend" hidden></div></div>
   <div class="row">
     <button id="serve">Serve a customer</button>
     <span class="small" id="serveVal"></span>
@@ -134,6 +140,7 @@ body.sheet-open .tut{position:fixed;top:8px;left:50%;-webkit-transform:translate
   </div>
   <nav class="tabs dock" aria-label="Menus">
     <button data-tab="up"><span class="ic" aria-hidden="true">&#x1F6E0;&#xFE0F;</span>Upgrades<span class="badge" hidden></span></button>
+    <button data-tab="exp"><span class="ic" aria-hidden="true">&#x1F3E1;</span>Expand<span class="badge" hidden></span></button>
     <button data-tab="sum"><span class="ic" aria-hidden="true">&#x1F514;</span>Summon<span class="badge" hidden></span></button>
     <button data-tab="cats"><span class="ic" aria-hidden="true">&#x1F431;</span>Cats<span class="badge" hidden></span></button>
     <button data-tab="skills"><span class="ic" aria-hidden="true">&#x1F333;</span>Skills<span class="badge" hidden></span></button>
@@ -487,8 +494,18 @@ $('dayend').addEventListener('click',e=>{const b=e.target.closest('[data-exp]');
  if(e.target.id==='eveBtn')$('dayend').hidden=true;if(e.target.id==='bedBtn2')sleep(false)});
 function buyExp(id){const x=EXPS.find(y=>y.id===id);if(!canBuild(x))return;s.coins-=buildCost(x);s.build={id,left:buildNights(x)};gainXP('carpentry',20);if(!$('dayend').hidden)renderDayEnd();render();save()}
 let view='cafe';
-function renderViews(){$('views').innerHTML=s.exp.catio?['cafe','catio'].map(v=>`<button data-view="${v}" aria-pressed="${view===v}">${v==='cafe'?'Cafe':'Catio'}</button>`).join(''):''}
-$('views').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b){view=b.dataset.view;renderViews()}});
+const AREAS=[{id:'cafe',n:'Cafe'},{id:'catio',n:'Catio by the lake'},{id:'garden',n:'Catnip garden'},{id:'loft',n:'Reading loft'},{id:'sanctuary',n:'Cat sanctuary'}];
+const areas=()=>AREAS.filter(a=>a.id==='cafe'||s.exp[a.id]);
+function renderViews(){const L=areas();let i=L.findIndex(a=>a.id===view);if(i<0){view='cafe';i=0}
+ $('arrL').hidden=$('arrR').hidden=L.length<2;
+ $('views').innerHTML=L.length<2?'':`<span class="aname">${L[i].n}</span><div class="dots">${L.map((a,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div>`}
+function stepView(d){const L=areas();if(L.length<2)return;let i=L.findIndex(a=>a.id===view);i=(i+d+L.length)%L.length;view=L[i].id;renderViews()}
+$('arrL').addEventListener('click',()=>stepView(-1));$('arrR').addEventListener('click',()=>stepView(1));
+(function(){let sx=0,sy=0,on=false;cv.addEventListener('touchstart',e=>{const p=e.touches[0];sx=p.clientX;sy=p.clientY;on=true},{passive:true});
+ cv.addEventListener('touchend',e=>{if(!on)return;on=false;const p=e.changedTouches[0],dx=p.clientX-sx,dy=p.clientY-sy;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.5)stepView(dx<0?1:-1)},{passive:true});
+ let md=null;cv.addEventListener('mousedown',e=>{md=[e.clientX,e.clientY]});addEventListener('mouseup',e=>{if(!md)return;const dx=e.clientX-md[0],dy=e.clientY-md[1];md=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){stepView(dx<0?1:-1);swiped=Date.now()}})})();
+let swiped=0;
+document.addEventListener('keydown',e=>{if(tab)return;if(e.key==='ArrowLeft')stepView(-1);if(e.key==='ArrowRight')stepView(1)});
 const f=(col,x,y,w,h)=>{ctx.fillStyle=col;ctx.fillRect(x,y,w,h)};
 // sprite cache: each look is drawn once to a small canvas, then stamped, which keeps older phones smooth
 const SC_CACHE={};let scN=0;
@@ -504,7 +521,69 @@ function drawCat(e,time){const c=e.c,kind=e.st==='sleep'?'sleep':e.st==='walk'?(
 function weatherFx(time,x0,y0,w,h){if(s.weather==='sun')return;const snow=s.weather==='snow';ctx.save();ctx.beginPath();ctx.rect(x0,y0,w,h);ctx.clip();
  for(let k=0;k<Math.floor(w*h/500)+6;k++){const sp=snow?.02:.25,x=x0+((k*53+(snow?Math.sin(time/700+k)*6:time*sp*.3))%w+w)%w,y=y0+((k*97+time*sp)%h);f(snow?'#ffffff':'#c8dcf0',x,y,snow?2:1,snow?2:5)}ctx.restore()}
 
-function draw(time){if(view==='catio'&&s.exp.catio){drawCatio(time);return}
+// ---------- extra areas: each has its own backdrop, drawn once per season ----------
+const ABG={};
+function areaCanvas(id){const k=id+'-'+cal().season;let o=ABG[id];if(o&&o.k===k)return o.c;const c0=document.createElement('canvas');c0.width=960;c0.height=540;const c=c0.getContext('2d');c.setTransform(2,0,0,2,0,0);c.imageSmoothingEnabled=false;
+ const SC=SEASON_COL[cal().season],R=seeded(id.length*97+3),g=(col,x,y,w,h)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
+ if(id==='garden'){
+  for(let x=0;x<FW;x+=2){const h1=Math.round(8+6*Math.sin(x/41)+3*Math.sin(x/11));g(SC.hill,x,44-h1,2,h1+6);const h2=Math.round(5+5*Math.abs(Math.sin(x/8)));g(SC.trees,x,52-h2,2,h2)}
+  g(SC.grass,0,50,FW,FH-50);for(let k=0;k<220;k++){const x=Math.floor(R()*FW),y=54+Math.floor(R()*214);g(SC.tuft,x,y,1,3);g(SC.tuft,x+2,y+1,1,2)}
+  // picket fence
+  for(let x=0;x<FW;x+=10){box(c,x+2,54,5,20,'#f4ead8','#ffffff','#d8cbb4');g('#f4ead8',x+3,52,3,2)}box(c,0,60,FW,3,'#e8dcc4');box(c,0,68,FW,3,'#e8dcc4');
+  // shed
+  box(c,384,70,76,58,'#a85a3a','#c97a52','#8a4426');for(let x=384;x<460;x+=8)g('#8a4426',x,70,1,58);c.fillStyle=OUT;c.beginPath();c.moveTo(376,72);c.lineTo(422,46);c.lineTo(468,72);c.fill();c.fillStyle='#6b3a1f';c.beginPath();c.moveTo(380,71);c.lineTo(422,49);c.lineTo(464,71);c.fill();
+  box(c,410,96,22,32,'#6b3a1f','#8a4f2a');g('#f5c542',427,112,2,2);box(c,392,84,12,10,'#9ad1f0','#d4ecf8');
+  // stone path
+  for(let y=130;y<FH;y+=12)for(const dx of [0,14])box(c,226+dx+((y/12|0)%2)*4,y,11,7,'#b8b0a0','#d4ccbc','#968e80');
+  // raised beds with herbs and catnip
+  const beds=[[40,110],[130,110],[300,110],[40,190],[130,190],[300,190]];
+  beds.forEach(([bx,by],i)=>{box(c,bx,by,74,30,'#8a4f2a','#b06a3c','#6b3a1f');g('#5a3a24',bx+3,by+3,68,22);
+   for(let k=0;k<6;k++){const px=bx+6+k*11,py=by+6;const lc=i%3===0?'#6fbf6a':i%3===1?'#8fcf5a':'#5aa86a';g('#3f7a3a',px+3,py+4,2,10);g(lc,px,py,8,5);g(lc,px+2,py-3,4,4);g('#a6e08a',px+1,py,2,1);if(i%3===2&&k%2)g('#c9a6e8',px+3,py-5,2,3)}
+   box(c,bx+60,by-12,8,10,'#fbf3e4','#ffffff');g(['#6fbf6a','#c9a6e8','#f5d76e'][i%3],bx+61,by-10,6,3)});
+  g('#4a8fc0',250,96,10,6);box(c,248,92,14,10,'#7a8a9a','#a0b0c0');// watering can
+ }
+ if(id==='loft'){
+  // sloped roof beams and plank walls
+  g('#c9955e',0,0,FW,FH);for(let x=0;x<FW;x+=12){g('#b8854e',x,0,1,180);g('#dba46a',x+1,0,1,180)}
+  c.fillStyle='#6b3a1f';c.beginPath();c.moveTo(0,0);c.lineTo(120,0);c.lineTo(0,80);c.fill();c.beginPath();c.moveTo(FW,0);c.lineTo(FW-120,0);c.lineTo(FW,80);c.fill();
+  for(let x=140;x<FW-140;x+=50)box(c,x,0,8,FH-90,'#7a4426','#8a4f2a');box(c,0,0,FW,8,'#6b3a1f','#8a4f2a');
+  // round window
+  c.fillStyle=OUT;c.beginPath();c.arc(240,62,30,0,7);c.fill();c.fillStyle='#8a4f2a';c.beginPath();c.arc(240,62,28,0,7);c.fill();c.fillStyle='#9ad1f0';c.beginPath();c.arc(240,62,24,0,7);c.fill();g('#8a4f2a',238,38,4,48);g('#8a4f2a',216,60,48,4);g('#d4ecf8',226,46,6,2);
+  // floor
+  g('#a8703f',0,180,FW,FH-180);for(let y=180;y<FH;y+=10){g('#b8804a',0,y,FW,1);g('#8a5a32',0,y+9,FW,1)}
+  // bookshelves
+  for(const bx of [24,372]){box(c,bx,70,84,112,'#6b3a1f','#8a4f2a');for(let sy=78;sy<176;sy+=24){g('#4a2614',bx+4,sy,76,20);let x=bx+5;while(x<bx+76){const w=3+Math.floor(R()*4),h=12+Math.floor(R()*7);g(['#c0504a','#4a7ab0','#6a9a4a','#d9a040','#8a5ab0','#e8dcc4'][Math.floor(R()*6)],x,sy+20-h,w,h);g('#0002',x+w-1,sy+20-h,1,h);x+=w+1}g('#8a4f2a',bx+4,sy+20,76,3)}}
+  // rug, cushions, armchair, lamp
+  c.fillStyle=OUT;c.beginPath();c.ellipse?c.ellipse(240,226,112,30,0,0,7):c.rect(130,198,220,56);c.fill();c.fillStyle='#c96a8a';c.beginPath();c.ellipse?c.ellipse(240,226,109,27,0,0,7):c.rect(132,200,216,52);c.fill();c.fillStyle='#e8a0b8';c.beginPath();c.ellipse?c.ellipse(240,226,80,18,0,0,7):c.rect(162,210,156,32);c.fill();
+  for(const [cx,cy,col] of [[150,196,'#f5d76e'],[300,200,'#9ad1f0'],[200,240,'#7cbf4e']])box(c,cx,cy,26,12,col,'#ffffff80');
+  box(c,128,140,8,46,'#6b3a1f');box(c,118,130,28,12,'#f5d76e','#fff1a8');g('#fff1a855',100,142,64,40);
+  box(c,330,170,40,26,'#4a7ab0','#6a9ad0','#3a5a90');box(c,326,160,8,36,'#3a5a90');box(c,366,160,8,36,'#3a5a90');
+ }
+ if(id==='sanctuary'){
+  for(let x=0;x<FW;x+=2){const h1=Math.round(10+7*Math.sin(x/53)+3*Math.sin(x/17));g(SC.hill,x,48-h1,2,h1+6)}
+  g(SC.grass,0,46,FW,FH-46);for(let k=0;k<260;k++){const x=Math.floor(R()*FW),y=48+Math.floor(R()*220);g(SC.tuft,x,y,1,3);g(SC.tuft,x+2,y+1,1,2)}
+  for(let k=0;k<40;k++)g(['#f5d76e','#ffffff','#f2a7c3','#c9a6e8'][k%4],Math.floor(R()*FW),52+Math.floor(R()*214),2,2);
+  // big trees
+  for(const [tx,ty] of [[20,30],[420,24],[200,16]]){box(c,tx+22,ty+40,12,40,'#6b3a1f','#8a4f2a');for(const [dx,dy,r] of [[28,30,26],[12,38,18],[44,38,18],[28,14,18]]){c.fillStyle=OUT;c.beginPath();c.arc(tx+dx,ty+dy,r+1,0,7);c.fill();c.fillStyle=SC.trees;c.beginPath();c.arc(tx+dx,ty+dy,r,0,7);c.fill()}c.fillStyle='#ffffff22';c.beginPath();c.arc(tx+22,ty+16,10,0,7);c.fill()}
+  // pond
+  c.fillStyle=OUT;c.beginPath();c.ellipse?c.ellipse(360,200,62,24,0,0,7):c.rect(298,176,124,48);c.fill();c.fillStyle=SC.lake;c.beginPath();c.ellipse?c.ellipse(360,200,60,22,0,0,7):c.rect(300,178,120,44);c.fill();g('#7fb8de',330,192,20,1);g('#7fb8de',370,206,26,1);
+  // little cat houses
+  for(const [hx,hy,col] of [[60,120,'#e0a060'],[150,140,'#c96a8a'],[250,112,'#7aa8d0'],[90,200,'#8fcf5a'],[200,206,'#d9a040']]){box(c,hx,hy,34,24,col,'#ffffff55','#0002');c.fillStyle=OUT;c.beginPath();c.moveTo(hx-4,hy+1);c.lineTo(hx+17,hy-15);c.lineTo(hx+38,hy+1);c.fill();c.fillStyle='#8a4f2a';c.beginPath();c.moveTo(hx-1,hy);c.lineTo(hx+17,hy-12);c.lineTo(hx+35,hy);c.fill();c.fillStyle='#2a1810';c.beginPath();c.arc(hx+17,hy+16,7,Math.PI,0);c.fill();g('#2a1810',hx+10,hy+16,14,8)}
+  // fairy lights between trees
+  for(let x=60;x<440;x+=12){const y=70+Math.round(10*Math.sin((x-60)/380*Math.PI));g(OUT,x,y,3,4);g(['#f5d76e','#f2a7c3','#9ad1f0'][(x/12|0)%3],x,y,2,3)}
+ }
+ ABG[id]={k:k,c:c0};return c0}
+const AREA_SPOTS={garden:[[96,96,'sit'],[190,150,'sleep'],[360,170,'sit'],[96,236,'sleep'],[250,250,'sit'],[420,236,'sit']],loft:[[150,180,'sleep'],[300,186,'sleep'],[200,226,'sit'],[340,150,'sit'],[60,170,'sit'],[420,170,'sleep']],sanctuary:[[70,150,'sit'],[166,170,'sleep'],[270,140,'sit'],[110,232,'sleep'],[210,238,'sit'],[300,236,'sleep'],[420,240,'sit'],[40,250,'sleep']]};
+function areaCats(id){const own=CATS.filter(c=>s.cats[c.id]);if(!own.length)return [];const R=seeded(s.dayN*31+id.length*7),out=[],n=Math.min(own.length,AREA_SPOTS[id].length);
+ if(id==='sanctuary'&&s.cats.creator)out.push(CAT_BY.creator);while(out.length<n){const c=own[Math.floor(R()*own.length)];if(out.indexOf(c)<0||out.length>=own.length)out.push(c)}return out}
+function drawArea(id,time){const di=dayInfo();if(id!=='loft'){f(di.sky,0,0,FW,50)}
+ ctx.drawImage(areaCanvas(id),0,0,FW,FH);
+ areaCats(id).forEach((c,k)=>{const sp=AREA_SPOTS[id][k],kind=sp[2],rows=rowsFor(c,kind),x=sp[0],y=sp[1]-rows.length;f('#00000030',x+2,y+rows.length-1,rows[0].length-4,3);stamp('c'+c.id+kind+'0',rows,catPal(c,false,kind),x,y,k%2===1);
+  if(kind==='sleep'&&Math.floor((time+k*400)/700)%2){ctx.fillStyle='#fff';ctx.font='bold 10px "Pixelify Sans",monospace';ctx.fillText('z',x+rows[0].length-2,y-2)}});
+ if(id==='garden'||id==='sanctuary')for(let k=0;k<4;k++){const bx=(k*120+time/30*(k%2?1:-1)%FW+FW*4)%FW,by=90+k*40+Math.round(6*Math.sin(time/300+k));f(['#f5d76e','#f2a7c3','#ffffff','#c9a6e8'][k],bx,by,2,2);f(['#f5d76e','#f2a7c3','#ffffff','#c9a6e8'][k],bx+3,by,2,2)}
+ if(id!=='loft')weatherFx(time,0,0,FW,FH);
+ if(di.dark>0){ctx.fillStyle=`rgba(20,24,60,${id==='loft'?(di.inDark||0):di.dark})`;ctx.fillRect(0,0,FW,FH)}}
+function draw(time){if(view==='catio'&&s.exp.catio){drawCatio(time);return}if(view!=='cafe'&&s.exp[view]){drawArea(view,time);return}
  const key=[s.exp.tree?1:0,tablesShown(),lv('espresso')>0,lv('pastry')>0,lv('window')>0,lv('terrace')>0,Math.min(3,lv('beds'))].join();
  if(key!==bgKey){bgKey=key;bx.clearRect(0,0,FW,FH);buildBg()}
  const di=dayInfo();ctx.drawImage(bgc,0,0,FW,FH);
@@ -536,6 +615,7 @@ function draw(time){if(view==='catio'&&s.exp.catio){drawCatio(time);return}
 function clockUI(di){const c=cal(),hh=Math.floor(di.h)%24,mm=Math.floor(di.m%60/10)*10;
  $('clock').innerHTML=`${DAYS[c.wd]}. ${c.date}<small>${(hh+11)%12+1}:${String(mm).padStart(2,'0')} ${hh<12?'am':'pm'}</small><small>${SEASONS[c.season]} · ${s.weather==='rain'?'Rain':s.weather==='snow'?'Snow':'Sunny'} · ${isOpen()?'Open':'Closed'}</small>`}
 cv.addEventListener('click',ev=>{const r=cv.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*W,y=(ev.clientY-r.top)/r.height*H;
+ if((view!=='cafe'&&view!=='catio')||Date.now()-swiped<300)return;
  const e=ents.find(e=>(e.zone==='catio')===(view==='catio'&&!!s.exp.catio)&&x>=e.x-2&&x<=e.x+14&&y>=e.y-3&&y<=e.y+12);
  if(!e)return;e.heart=1.2;if(e.st==='sleep'){e.st='sit';e.wait=2}
  if(s.pet[e.c.id]===s.dayN){pop(e.x,e.y-8,'purr','#ffd0dc');return}
@@ -544,19 +624,20 @@ cv.addEventListener('click',ev=>{const r=cv.getBoundingClientRect(),x=(ev.client
 
 // ---------- UI ----------
 let tab=null;const pane=$('pane');let catFilter='all',catPage=0;
-const TITLES={up:'Upgrades and expansions',sum:'Summoning bell',cats:'Cat collection',skills:'Skill tree',fr:'Franchise'};
+const TITLES={up:'Upgrades',exp:'Expansions',sum:'Summoning bell',cats:'Cat collection',skills:'Skill tree',fr:'Franchise'};
 function openSheet(id){tab=id;$('sheetTitle').textContent=TITLES[id];$('sheetBg').hidden=false;document.body.classList.add('sheet-open');pane.scrollTop=0;render()}
 function closeSheet(){tab=null;$('sheetBg').hidden=true;document.body.classList.remove('sheet-open');pane.innerHTML=''}
 document.querySelector('.dock').addEventListener('click',ev=>{const b=ev.target.closest('[data-tab]');if(b)openSheet(b.dataset.tab)});
 $('sheetClose').addEventListener('click',closeSheet);
 $('sheetBg').addEventListener('click',ev=>{if(ev.target===$('sheetBg'))closeSheet()});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&tab)closeSheet()});
-function badges(){const n={up:UPS.filter(u=>!isCapped(u)&&s.coins>=cost(u)).length,sum:Math.floor(s.fish/SUMMON_COST),cats:0,skills:0,fr:frGain()>=1?1:0};
+function badges(){const n={up:UPS.filter(u=>!isCapped(u)&&s.coins>=cost(u)).length,exp:EXPS.filter(canBuild).length,sum:Math.floor(s.fish/SUMMON_COST),cats:0,skills:0,fr:frGain()>=1?1:0};
  document.querySelectorAll('.dock [data-tab]').forEach(b=>{const v=n[b.dataset.tab],e=b.querySelector('.badge');e.hidden=!v;e.textContent=v>9?'9+':v})}
 const isCapped=u=>(u.cps||u.id==='table')&&lv(u.id)>=capOf(sk('barista'));
 function odds(){const sc=sk('scout'),p=RAR.slice(0,5).map(r=>r.p);p[2]+=sc*.6;p[3]+=sc*.25;p[4]+=sc*.08;p[0]-=sc*.93;return p}
 function render(){
- if(tab==='up')pane.innerHTML=`<h3 style="margin:0 0 4px">Expansions</h3><p class="small" style="margin:0">${EXPS.some(x=>s.exp[x.id])?'Built: '+EXPS.filter(x=>s.exp[x.id]).map(x=>x.n).join(', ')+'.':'None built yet.'} ${isOpen()?'Builds are ordered after closing at 9 pm.':'You can order a build tonight.'}</p>${expRows()}<h3 style="margin:14px 0 0">Upgrades</h3>`+UPS.map(u=>`<div class="up"><div><h3>${u.n} <span class="lvl">Lv ${lv(u.id)}</span></h3><p>${u.d} ${u.cps?`+${fmt(u.cps)}/s each before bonuses.`:''}</p></div><button data-buy="${u.id}">${isCapped(u)?'Max for now':fmt(cost(u))+' coins'}</button></div>`).join('')+`<p class="small">Coin upgrades are capped at level ${capOf(sk('barista'))}. Raise your Barista skill to go higher.</p>`;
+ if(tab==='exp')pane.innerHTML=`<p class="small" style="margin-top:0">Expansions are new rooms and areas. You order one after closing at 9 pm, and workers build it over one or more nights. Built areas show up in the scene: swipe or use the arrows to visit them.</p><p><b>Built:</b> ${EXPS.some(x=>s.exp[x.id])?EXPS.filter(x=>s.exp[x.id]).map(x=>x.n).join(', ')+'.':'Nothing yet.'}${s.build?` <b>Building:</b> ${EXPS.find(x=>x.id===s.build.id).n}, ${s.build.left} night${s.build.left>1?'s':''} left.`:''}</p>${isOpen()?'<p class="small"><b>The cafe is open.</b> Builds can be ordered after closing.</p>':''}${expRows()||'<p>Everything is built!</p>'}`;
+ if(tab==='up')pane.innerHTML=`<p class="small" style="margin-top:0">Upgrades raise your income right away. Your Barista level sets how high they can go.</p>`+UPS.map(u=>`<div class="up"><div><h3>${u.n} <span class="lvl">Lv ${lv(u.id)}</span></h3><p>${u.d} ${u.cps?`+${fmt(u.cps)}/s each before bonuses.`:''}</p></div><button data-buy="${u.id}">${isCapped(u)?'Max for now':fmt(cost(u))+' coins'}</button></div>`).join('')+`<p class="small">Coin upgrades are capped at level ${capOf(sk('barista'))}. Raise your Barista skill to go higher.</p>`;
  if(tab==='skills')pane.innerHTML=`<p class="small" style="margin-top:0">Each skill has 10 levels. They grow slowly over weeks of in-game days, and every level makes its perk stronger. Big nodes at 5 and 10 unlock something new.</p>`+SKILLS.map(k=>{const l=sk(k.id),x=s.xp[k.id]||0,hi=XP[l]||XP[9];let h='';
   for(let i=1;i<=10;i++){if(i>1)h+=`<span class="link${i<=l?' on':''}"></span>`;h+=`<span class="node${i===5||i===10?' big':''}${i<=l?' on':''}${i===l+1?' next':''}" title="Level ${i}">${i}</span>`}
   return `<div class="tree skill"><div class="skhead"><b>${k.n}</b><span class="lvl">Level ${l}</span></div><div class="nodes">${h}</div><div class="miles"><div>Now: <b>${l?k.perk(l):'No bonus yet.'}</b></div></div><div class="miles"><div>${l>=10?'Mastered!':`Next level at ${fmt(hi)} XP (you have ${fmt(x)}). Level ${l+1}: ${k.perk(l+1)}`}</div></div><p class="small" style="margin:4px 0 0">Earned by ${k.d.toLowerCase()}</p></div>`}).join('');
@@ -616,7 +697,7 @@ const TUT=[
 {k:'summon',h:'Summon a cat',p:'Tap <b>Summon</b> and ring the bell. It costs 5 fish treats, and you get 1 fish treat for every hour the cafe is open. Each cat adds a bonus to everything you earn.',done:()=>Object.keys(s.cats).length>0},
 {k:'pet',h:'Pet your cat',p:'Close the menu, then tap a cat in the cafe to pet it, once per day per cat. Petting builds hearts, and every heart makes that cat earn more.',done:()=>Object.keys(s.pet).length>0},
 {k:'skills',h:'Skills grow slowly',p:'Tap <b>Skills</b> to see your skill tree: Barista, Cat Care, Scouting and Carpentry. They level up as you play over many in-game days and unlock perks and new builds.',next:'Next'},
-{k:'day',h:'Days and nights',p:'The cafe is open from 6:30 am to 9 pm. After closing you get a summary and can order expansions, like a catio by the lake, that get built overnight. Go to bed before 2 am or you will pass out and lose coins.',next:'Next'},
+{k:'day',h:'Days and nights',p:'The cafe is open from 6:30 am to 9 pm. After closing you get a summary, and the <b>Expand</b> button lets you order new areas, like a catio by the lake, that get built overnight. Swipe the scene to visit them. Go to bed before 2 am or you will pass out and lose coins.',next:'Next'},
 {k:'end',h:'You\'re all set!',p:'Keep collecting cats. There are over 300 to find, and some say a very special one turns up for the most devoted cafe owners. You can replay this tutorial any time with the <b>Tutorial</b> button.',next:'Start playing'}];
 let tutShown=-1,tutTxt='';
 function tutSet(n){s.tut=n;save();tutShown=-1;tutDraw()}
