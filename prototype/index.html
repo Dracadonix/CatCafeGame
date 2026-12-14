@@ -116,7 +116,7 @@ body.sheet-open .tut{position:fixed;top:8px;left:50%;-webkit-transform:translate
 .ofuda{display:-webkit-box;display:flex;-webkit-box-align:start;align-items:flex-start;text-align:left;background:var(--parch2);border:3px solid var(--line);border-radius:8px;padding:8px 10px;margin:0 0 10px}
 .ofic{-webkit-flex-shrink:0;flex-shrink:0;width:18px;height:40px;margin:2px 10px 0 2px;background:#fbf3e4;border:2px solid #2a1810;box-shadow:inset 0 6px 0 #c0392b,inset 0 -6px 0 #c0392b;position:relative}
 .ofic:after{content:"";position:absolute;left:5px;top:12px;width:4px;height:12px;background:#c0392b}
-.ofuda label{cursor:pointer}
+.ofuda label{cursor:pointer}.ofuda.shop{-webkit-box-align:center;align-items:center}.ofuda.shop button{margin-left:10px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -209,7 +209,7 @@ const UPS=[
 {id:'window',n:'Window seats',d:'Passers-by spot the cats.',base:140000,g:1.17,cps:450},
 {id:'terrace',n:'Garden terrace',d:'Outdoor seating for crowds.',base:2e6,g:1.17,cps:2600}];
 const SUMMON_COST=5,PITY=10,EPIC_PITY=60,OFFLINE_CAP=8*3600,FR_UNLOCK=1e9,NIGHT_RATE=.25,OPEN=390,CLOSE=1260,DAY_END=1560;
-const fresh=()=>({coins:0,run:0,life:0,up:{},fish:10,cats:{},pity:0,epity:0,stars:0,t:Date.now(),dayN:1,clock:360,todayC:0,todayN:0,exp:{},build:null,xp:{},fr:{},pet:{},roster:null,ending:false,tut:0,ofuda:1,useOfuda:false});
+const fresh=()=>({coins:0,run:0,life:0,up:{},fish:10,cats:{},pity:0,epity:0,stars:0,t:Date.now(),dayN:1,clock:360,todayC:0,todayN:0,exp:{},build:null,xp:{},fr:{},pet:{},roster:null,ending:false,tut:0,ofuda:1,useOfuda:false,shopDay:0,shopN:0});
 let s=fresh();
 try{const raw=localStorage.getItem('catcafe-proto');if(raw){const o=JSON.parse(raw);s=Object.assign(fresh(),o);if(o.tut===undefined)s.tut=99}}catch(e){}
 if(typeof s.build==='string')s.build={id:s.build,left:1};if(s.clock<360)s.clock=360;delete s.closed;
@@ -647,6 +647,13 @@ const isCapped=u=>(u.cps||u.id==='table')&&lv(u.id)>=capOf(sk('barista'));
 function odds(o){const sc=sk('scout'),p=RAR.slice(0,5).map(r=>r.p);p[2]+=sc*.6;p[3]+=sc*.25;p[4]+=sc*.08;p[0]-=sc*.93;
  if(o){const f=p[0]*.4;p[0]-=f;p[2]+=f*.6;p[3]+=f*.3;p[4]+=f*.1}return p}
 const ofudaOn=()=>s.useOfuda&&s.ofuda>0;
+// shrine stall: buy ofuda with coins from day 14 once Scouting is level 3. Small daily stock, priced at about 2 hours of income.
+const SHOP_DAY=14,SHOP_SK=3;
+const shopOpen=()=>s.dayN>=SHOP_DAY&&sk('scout')>=SHOP_SK;
+const shopStock=()=>sk('scout')>=7?2:1;
+const shopLeft=()=>shopStock()-(s.shopDay===s.dayN?s.shopN:0);
+const ofudaPrice=()=>Math.max(25000,Math.ceil(cps()*7200/1000)*1000);
+function buyOfuda(){if(!shopOpen()||shopLeft()<=0)return;const c=ofudaPrice();if(s.coins<c)return;s.coins-=c;if(s.shopDay!==s.dayN){s.shopDay=s.dayN;s.shopN=0}s.shopN++;s.ofuda++;gainXP('scout',5);save();render()}
 function render(){
  if(tab==='exp')pane.innerHTML=`<p class="small" style="margin-top:0">Expansions are new rooms and areas. You order one after closing at 9 pm, and workers build it over one or more nights. Built areas show up in the scene: swipe or use the arrows to visit them.</p><p><b>Built:</b> ${EXPS.some(x=>s.exp[x.id])?EXPS.filter(x=>s.exp[x.id]).map(x=>x.n).join(', ')+'.':'Nothing yet.'}${s.build?` <b>Building:</b> ${EXPS.find(x=>x.id===s.build.id).n}, ${s.build.left} night${s.build.left>1?'s':''} left.`:''}</p>${isOpen()?'<p class="small"><b>The cafe is open.</b> Builds can be ordered after closing.</p>':''}${expRows()||'<p>Everything is built!</p>'}`;
  if(tab==='up')pane.innerHTML=`<p class="small" style="margin-top:0">Upgrades raise your income right away. Your Barista level sets how high they can go.</p>`+UPS.map(u=>`<div class="up"><div><h3>${u.n} <span class="lvl">Lv ${lv(u.id)}</span></h3><p>${u.d} ${u.cps?`+${fmt(u.cps)}/s each before bonuses.`:''}</p></div><button data-buy="${u.id}">${isCapped(u)?'Max for now':fmt(cost(u))+' coins'}</button></div>`).join('')+`<p class="small">Coin upgrades are capped at level ${capOf(sk('barista'))}. Raise your Barista skill to go higher.</p>`;
@@ -655,6 +662,7 @@ function render(){
   return `<div class="tree skill"><div class="skhead"><b>${k.n}</b><span class="lvl">Level ${l}</span></div><div class="nodes">${h}</div><div class="miles"><div>Now: <b>${l?k.perk(l):'No bonus yet.'}</b></div></div><div class="miles"><div>${l>=10?'Mastered!':`Next level at ${fmt(hi)} XP (you have ${fmt(x)}). Level ${l+1}: ${k.perk(l+1)}`}</div></div><p class="small" style="margin:4px 0 0">Earned by ${k.d.toLowerCase()}</p></div>`}).join('');
  if(tab==='sum'){const o=ofudaOn(),p=odds(o);pane.innerHTML=`<div class="summon"><p>Spend fish treats to ring the cafe bell. A random cat walks in. Duplicates level up the cat you already have, up to level 10.</p>
   <div class="ofuda"><span class="ofic" aria-hidden="true"></span><div><b>Ofuda charms: ${s.ofuda}</b><br><label><input type="checkbox" id="ofuda" ${o?'checked':''} ${s.ofuda?'':'disabled'}> Attach one to the next ring</label><p class="small" style="margin:2px 0 0">A paper charm that draws rarer cats: it moves 40% of the Common chance to Rare, Epic and Legendary. You get one each week, and sometimes find one under the bell.</p></div></div>
+  <div class="ofuda shop">${shopOpen()?`<div style="-webkit-box-flex:1;flex:1"><b>Shrine stall</b><p class="small" style="margin:2px 0 0">The shrine keeper sells ${shopStock()} ofuda a day${shopStock()<2?' (2 a day at Scouting 7)':''}. ${shopLeft()>0?shopLeft()+' left today.':'Sold out until tomorrow.'}</p></div><button id="buyOfuda" ${shopLeft()>0&&s.coins>=ofudaPrice()?'':'disabled'}>${shopLeft()>0?fmt(ofudaPrice())+' coins':'Sold out'}</button>`:`<div><b>Shrine stall</b> <span class="small">(locked)</span><p class="small" style="margin:2px 0 0">A shrine keeper starts selling ofuda for coins from day ${SHOP_DAY} once your Scouting skill reaches level ${SHOP_SK}.${s.dayN<SHOP_DAY?' Day '+s.dayN+' now.':''} Scouting is level ${sk('scout')}.</p></div>`}</div>
   <button class="bell" id="bell">Ring the bell (${SUMMON_COST} fish treats${o?' + 1 ofuda':''})</button>
   <div class="odds">${RAR.slice(0,5).map((r,i)=>`<span style="background:${r.c}">${r.n} ${p[i].toFixed(i>=3?2:1)}%</span>`).join('')}</div>
   <p class="small">You earn 1 fish treat for every hour the cafe is open. Rare or better within ${PITY} rings (${PITY-s.pity} to go). Epic or better within ${EPIC_PITY} rings (${EPIC_PITY-s.epity} to go).</p><div id="result"></div></div>`}
@@ -678,6 +686,7 @@ pane.addEventListener('click',ev=>{
  if(ev.target.id==='pgPrev'){catPage--;render();return}if(ev.target.id==='pgNext'){catPage++;render();return}
  const b=ev.target.closest('[data-buy]');if(b){const u=UPS.find(x=>x.id===b.dataset.buy),c=cost(u);if(s.coins>=c&&!isCapped(u)){s.coins-=c;s.up[u.id]=lv(u.id)+1;gainXP('carpentry',4);render();save()}return}
  if(ev.target.id==='bell')ring();
+ if(ev.target.id==='buyOfuda')buyOfuda();
  if(ev.target.id==='franchise'){const g=frGain();if(g<1)return;s.stars+=g;s.coins=0;s.run=0;s.up={};people=[];save();render()}});
 function ring(){if(s.fish<SUMMON_COST)return;let free=sk('scout')>=5&&Math.random()<.15;if(!free)s.fish-=SUMMON_COST;s.pity++;s.epity++;let r;
  const used=ofudaOn();if(used){s.ofuda--;if(!s.ofuda)s.useOfuda=false}const found=Math.random()<.03;if(found)s.ofuda++;
@@ -692,7 +701,7 @@ $('serve').addEventListener('click',()=>{if(!isOpen()){pop(30,24,'The cafe is cl
 $('bed').addEventListener('click',()=>sleep(false));
 $('reset').addEventListener('click',ev=>{const b=ev.target;if(b.dataset.sure){s=fresh();rollWeather();ents=[];people=[];s.roster=null;syncCats();renderViews();save();b.textContent='Reset save';delete b.dataset.sure;$('welcome').hidden=true;$('dayend').hidden=true;render()}else{b.dataset.sure=1;b.textContent='Click again to wipe'}});
 let speed=1;$('speed').addEventListener('change',e=>speed=+e.target.value);
-function tick(){badges();$('sCoins').textContent=fmt(s.coins);$('sCps').textContent=fmt(rateNow());$('sCpsL').textContent=isOpen()?'coins per second':'coins per second (overnight)';$('sFish').textContent=s.fish;
+function tick(){badges();const bo=$('buyOfuda');if(bo)bo.disabled=!(shopOpen()&&shopLeft()>0&&s.coins>=ofudaPrice());$('sCoins').textContent=fmt(s.coins);$('sCps').textContent=fmt(rateNow());$('sCpsL').textContent=isOpen()?'coins per second':'coins per second (overnight)';$('sFish').textContent=s.fish;
  $('sBonus').textContent='+'+Math.round((mult()-1)*100)+'%';$('serveVal').textContent=isOpen()?'+'+fmt(tapVal())+' per serve':'Closed for the night';
  $('bed').disabled=isOpen()||s.clock<CLOSE;$('serve').disabled=!isOpen();
  document.querySelectorAll('[data-exp]').forEach(b=>{b.disabled=!canBuild(EXPS.find(y=>y.id===b.dataset.exp))});
