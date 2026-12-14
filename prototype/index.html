@@ -147,6 +147,7 @@ body.sheet-open .tut{position:fixed;top:8px;left:50%;-webkit-transform:translate
     <button data-tab="exp"><span class="ic" aria-hidden="true">&#x1F3E1;</span>Expand<span class="badge" hidden></span></button>
     <button data-tab="sum"><span class="ic" aria-hidden="true">&#x1F514;</span>Summon<span class="badge" hidden></span></button>
     <button data-tab="cats"><span class="ic" aria-hidden="true">&#x1F431;</span>Cats<span class="badge" hidden></span></button>
+    <button data-tab="regs"><span class="ic" aria-hidden="true">&#x2615;</span>Regulars<span class="badge" hidden></span></button>
     <button data-tab="skills"><span class="ic" aria-hidden="true">&#x1F333;</span>Skills<span class="badge" hidden></span></button>
     <button data-tab="fr"><span class="ic" aria-hidden="true">&#x2B50;</span>Franchise<span class="badge" hidden></span></button>
   </nav>
@@ -328,6 +329,34 @@ const W=240,H=135,FW=480,FH=270;
 const TABLES=[[62,64],[112,64],[162,64],[207,64],[62,104],[112,104],[162,104],[207,104]];
 const SEATS=[];TABLES.forEach(([x,y],i)=>{SEATS.push({x:x-15,y:y-5,t:i},{x:x+10,y:y-5,t:i})});
 let ents=[],people=[],pops=[],spawnT=0;
+// ---------- regular customers: names, favorites and chatter ----------
+const REGULARS=[
+{n:'Hana',h:'#3a2418',c:'#e8455f',drink:'honey oat latte',cat:'mochi',lines:['I do my best thinking here.','My sketchbook is half cats by now.']},
+{n:'Theo',h:'#d9a441',c:'#4a7ab0',drink:'double espresso',cat:'bean',lines:['Just one more chapter, then I have to go.','This chair is officially my chair.']},
+{n:'Mrs. Abernathy',h:'#c8c8c8',c:'#8a5ab0',drink:'chamomile tea',cat:'biscuit',lines:['When I was young this was a bakery, you know.','I knitted a scarf for the cats. They sat on it.']},
+{n:'Juno',h:'#1e1a18',c:'#7cbf4e',drink:'iced matcha',cat:'socks',lines:['I came in for five minutes. That was an hour ago.','Best wifi, best cats.']},
+{n:'Dev',h:'#6b3a1f',c:'#f5a03a',drink:'cold brew',cat:'pebble',lines:['Work can wait. Cat cannot.','I brought my laptop and have not opened it.']},
+{n:'Rosa',h:'#a83a36',c:'#3fa08a',drink:'cinnamon cocoa',cat:'toast',lines:['My kids beg to come here every weekend.','I always leave with fur on my sweater. Worth it.']},
+{n:'Kenji',h:'#2a2a3a',c:'#c96a8a',drink:'hojicha latte',cat:'cocoa',lines:['I come for the quiet. And the purring.','The rain sounds nice from in here.']},
+{n:'Wren',h:'#e8c26a',c:'#5a7a9a',drink:'lavender fog',cat:'maple',lines:['I write poems about the cats. Bad ones.','This is the coziest place in town.']}];
+const TORTIE_EARLY=['Funny, there used to be a fluffy tortie who sat in that window. Haven\'t seen her in ages.','Anyone remember the tortoiseshell with the orange stripe down her nose?','My grandma swore a tortie cat kept this place lucky. She just stopped coming one day.','I thought I saw a black and ginger tail by the door. Probably nothing.'];
+const TORTIE_LATE=['Some say that tortie only comes back for someone who really looks after cats.','I heard she likes quiet places. Somewhere with lots of cats to watch over.','The old tortie had green eyes, like little lanterns. I miss her.','If the tortie ever comes back, I\'m buying a round for everyone.'];
+const TORTIE_BACK=['Is that... the tortie? She came back! I knew she would.','Maple! So that was her name all along.','Things feel right again now that she is home.'];
+function regLine(R){const opts=[`The usual ${R.drink}, please!`,R.lines[Math.floor(Math.random()*R.lines.length)]],fc=CAT_BY[R.cat];
+ if(fc&&s.cats[fc.id])opts.push(ents.some(e=>e.c===fc&&e.zone==='cafe')?`${fc.n}! You're here! Best day ever.`:`Is ${fc.n} around today? Next time, then.`,`${fc.n} is my favorite. Don't tell the others.`);
+ if(s.weather==='rain')opts.push('Perfect weather for a warm drink and a cat on my lap.');if(s.weather==='snow')opts.push('Snow outside, cats inside. Perfect.');
+ const v=(s.regV&&s.regV[R.n])||0;if(v>=10)opts.push(`That's visit number ${v}. I might live here now.`);
+ if(s.cats.creator){if(Math.random()<.35)return TORTIE_BACK[Math.floor(Math.random()*TORTIE_BACK.length)]}
+ else if(s.dayN>=4&&Math.random()<.3){const L=s.dayN>=12?TORTIE_EARLY.concat(TORTIE_LATE):TORTIE_EARLY;return L[Math.floor(Math.random()*L.length)]}
+ return opts[Math.floor(Math.random()*opts.length)]}
+function say(p){const R=REGULARS[p.reg];p.say=regLine(R);p.sayT=5}
+function wrapText(str,max){const w=str.split(' '),out=[];let cur='';for(const x of w){const tst=cur?cur+' '+x:x;if(ctx.measureText(tst).width>max&&cur){out.push(cur);cur=x}else cur=tst}if(cur)out.push(cur);return out}
+function drawBubbles(){ctx.font='11px Nunito,sans-serif';
+ for(const p of people){if(!p.say||p.sayT<=0||p.reg===undefined)continue;const name=REGULARS[p.reg].n,lines=wrapText(p.say,150);
+  const w=Math.min(166,Math.max(ctx.measureText(name).width+8,...lines.map(l=>ctx.measureText(l).width))+12),h=14+lines.length*12;
+  let x=Math.round(p.x*2)+8-w/2,y=Math.round(p.y*2)-14-h;x=Math.max(2,Math.min(FW-w-2,x));y=Math.max(2,y);
+  ctx.globalAlpha=Math.min(1,p.sayT*2);box(ctx,x,y,w,h,'#fffaf0','#ffffff','#e8d8b8');f(OUT,Math.round(p.x*2)+6,y+h+1,4,3);f('#fffaf0',Math.round(p.x*2)+7,y+h,2,3);
+  ctx.fillStyle='#a8452a';ctx.font='bold 10px Nunito,sans-serif';ctx.fillText(name,x+6,y+11);ctx.fillStyle='#4a2a14';ctx.font='11px Nunito,sans-serif';lines.forEach((l,i)=>ctx.fillText(l,x+6,y+23+i*12));ctx.globalAlpha=1}}
 const hairs=['#3a2418','#d9a441','#1e1a18','#a0522d','#6b6b6b','#c0392b'],shirts=['#2f7fb5','#d9534f','#5cb85c','#8e6bbf','#f0ad4e','#1f9d8f'];
 const rnd=(a,b)=>a+Math.random()*(b-a);
 // cats move along open lanes so they never cross tables
@@ -466,10 +495,10 @@ function update(dt){
  // Maple, the hidden Creator cat, sometimes peeks in before she has been found
  cameoT-=dt*speed;if(cameoT<=0){cameoT=rnd(240,600);if(!s.cats.creator&&isOpen()&&!ents.some(e=>e.cameo)){const g=spot('cafe');ents.push({c:CAT_BY.creator,x:3,y:117,path:route({x:3,y:117},g),goal:g,wait:rnd(5,9),st:'walk',f:0,heart:0,zone:'cafe',cameo:1})}}
  const rate=Math.min(2.2,.15+Math.log10(baseCps()+1)*.35)*(s.weather==='sun'?1:.7);spawnT-=dt;
- if(isOpen()&&baseCps()>0&&spawnT<=0&&people.length<tablesShown()*2+2){spawnT=1/rate;const free=SEATS.filter(z=>z.t<tablesShown()&&!people.some(p=>p.seat===z));if(free.length){const z=free[Math.floor(Math.random()*free.length)];people.push({x:3,y:124,seat:z,st:'in',sit:rnd(3,6),h:hairs[Math.floor(Math.random()*6)],c:shirts[Math.floor(Math.random()*6)],f:0})}}
- for(const p of people){const tx=p.st==='out'?3:p.seat.x,ty=p.st==='out'?126:p.seat.y;
+ if(isOpen()&&baseCps()>0&&spawnT<=0&&people.length<tablesShown()*2+2){spawnT=1/rate;const free=SEATS.filter(z=>z.t<tablesShown()&&!people.some(p=>p.seat===z));if(free.length){const z=free[Math.floor(Math.random()*free.length)];const here=people.filter(q=>q.reg!==undefined).map(q=>q.reg),cand=REGULARS.map((R,k)=>k).filter(k=>here.indexOf(k)<0);if(cand.length&&here.length<3&&Math.random()<.2){const k=cand[Math.floor(Math.random()*cand.length)],R=REGULARS[k];people.push({x:3,y:124,seat:z,st:'in',sit:rnd(8,12),h:R.h,c:R.c,f:0,reg:k})}else people.push({x:3,y:124,seat:z,st:'in',sit:rnd(3,6),h:hairs[Math.floor(Math.random()*6)],c:shirts[Math.floor(Math.random()*6)],f:0})}}
+ for(const p of people){if(p.sayT>0)p.sayT-=dt;const tx=p.st==='out'?3:p.seat.x,ty=p.st==='out'?126:p.seat.y;
   if(p.st==='sit'){if((p.sit-=dt)<=0||!isOpen()){p.st='out';s.todayN++;gainXP('barista',.25);pop(p.x+3,p.y-4,'+'+fmt(cps()*3))}}
-  else{const dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy);if(d<1){if(p.st==='in')p.st='sit';else p.gone=1}else{const v=Math.min(d,30*dt);p.x+=dx/d*v;p.y+=dy/d*v;p.f+=dt*8;p.dir=dx>0}}}
+  else{const dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy);if(d<1){if(p.st==='in'){p.st='sit';if(p.reg!==undefined){if(!s.regV)s.regV={};const nm=REGULARS[p.reg].n;s.regV[nm]=(s.regV[nm]||0)+1;if(Math.random()<.8&&people.filter(q=>q.sayT>0).length<2)say(p)}}else p.gone=1}else{const v=Math.min(d,30*dt);p.x+=dx/d*v;p.y+=dy/d*v;p.f+=dt*8;p.dir=dx>0}}}
  people=people.filter(p=>!p.gone);
  for(const q of pops){q.y-=10*dt;q.life-=dt}pops=pops.filter(q=>q.life>0);}
 function pop(x,y,t,col){pops.push({x,y,t,life:1.4,col:col||'#ffd34d'})}
@@ -617,11 +646,13 @@ function draw(time){if(view==='catio'&&s.exp.catio){drawCatio(time);return}if(vi
  // people and cats, back to front
  const all=[...people.map(p=>({y:p.y,p})),...ents.filter(e=>e.zone!=='catio').map(e=>({y:e.y,e}))].sort((a,b)=>a.y-b.y);
  for(const o of all){if(o.p){const p=o.p,sit=p.st==='sit',rows=sit?PERSON.slice(0,17):(Math.floor(p.f)%2?PERSON2:PERSON),x=Math.round(p.x*2),y=Math.round(p.y*2)-(sit?6:12);
-   if(!sit)f('#00000030',x+2,y+21,11,3);stamp('p'+p.h+p.c+(sit?'s':rows===PERSON2?'2':'1')+(p.dir?1:0),rows,{h:p.h,s:'#f3cfa8',e:'#2a1810',r:'#ec9c8c',c:p.c,d:darken(p.c,.25),p:'#4a4f6a',q:'#3a3e55',o:'#3a2418'},x,y,!!p.dir)}
+   if(!sit)f('#00000030',x+2,y+21,11,3);stamp('p'+p.h+p.c+(sit?'s':rows===PERSON2?'2':'1')+(p.dir?1:0),rows,{h:p.h,s:'#f3cfa8',e:'#2a1810',r:'#ec9c8c',c:p.c,d:darken(p.c,.25),p:'#4a4f6a',q:'#3a3e55',o:'#3a2418'},x,y,!!p.dir);
+   if(p.reg!==undefined&&!(p.say&&p.sayT>0)){const sx=x+6,sy=y-7;f(OUT,sx,sy-1,5,1);f(OUT,sx-1,sy,7,3);f(OUT,sx,sy+3,2,2);f(OUT,sx+3,sy+3,2,2);f('#ffd34d',sx+2,sy-1,1,1);f('#ffd34d',sx,sy,5,2);f('#ffd34d',sx+1,sy+2,3,1);f('#ffd34d',sx,sy+3,1,1);f('#ffd34d',sx+4,sy+3,1,1)}}
   else drawCat(o.e,time)}
  // night tint and warm lamp glow
  if(di.dark>0){ctx.fillStyle=`rgba(20,24,64,${di.inDark})`;ctx.fillRect(0,0,FW,FH);
   for(const [gx,gy,r] of [[120,22,92],[224,22,92],[90,60,60]]){const g=ctx.createRadialGradient(gx,gy,4,gx,gy,r);g.addColorStop(0,`rgba(255,200,110,${di.dark*1.4})`);g.addColorStop(1,'rgba(255,200,110,0)');ctx.fillStyle=g;ctx.fillRect(gx-r,gy-r,r*2,r*2)}}
+ drawBubbles();
  if(!ents.some(e=>e.zone!=='catio')){box(ctx,92,198,296,30,'#f8e2b0','#fff3d0','#d9b77a');ctx.fillStyle='#4a2a14';ctx.font='bold 14px "Pixelify Sans",monospace';ctx.textAlign='center';ctx.fillText('Ring the bell to summon your first cat',240,218);ctx.textAlign='left'}
  ctx.font='bold 12px "Pixelify Sans",monospace';for(const q of pops){ctx.fillStyle=OUT;ctx.fillText(q.t,q.x*2+1,q.y*2+1);ctx.fillStyle=q.col;ctx.fillText(q.t,q.x*2,q.y*2)}
  clockUI(di)}
@@ -629,6 +660,7 @@ function clockUI(di){const c=cal(),hh=Math.floor(di.h)%24,mm=Math.floor(di.m%60/
  $('clock').innerHTML=`${DAYS[c.wd]}. ${c.date}<small>${(hh+11)%12+1}:${String(mm).padStart(2,'0')} ${hh<12?'am':'pm'}</small><small>${SEASONS[c.season]} · ${s.weather==='rain'?'Rain':s.weather==='snow'?'Snow':'Sunny'} · ${isOpen()?'Open':'Closed'}</small>`}
 cv.addEventListener('click',ev=>{const r=cv.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*W,y=(ev.clientY-r.top)/r.height*H;
  if((view!=='cafe'&&view!=='catio')||Date.now()-swiped<300)return;
+ if(view==='cafe'){const pr=people.find(q=>q.reg!==undefined&&q.st==='sit'&&x>=q.x-1&&x<=q.x+9&&y>=q.y-6&&y<=q.y+8);if(pr){say(pr);return}}
  const e=ents.find(e=>(e.zone==='catio')===(view==='catio'&&!!s.exp.catio)&&x>=e.x-2&&x<=e.x+14&&y>=e.y-3&&y<=e.y+12);
  if(!e)return;e.heart=1.2;if(e.st==='sleep'){e.st='sit';e.wait=2}
  if(e.cameo){e.heart=0;pop(e.x,e.y-8,'...she slips away','#ff9fb2');if(!e.leaving){e.leaving=1;e.st='walk';e.path=route(e,{x:3,y:117})}return}
@@ -638,14 +670,14 @@ cv.addEventListener('click',ev=>{const r=cv.getBoundingClientRect(),x=(ev.client
 
 // ---------- UI ----------
 let tab=null;const pane=$('pane');let catFilter='all',catPage=0;
-const TITLES={up:'Upgrades',exp:'Expansions',sum:'Summoning bell',cats:'Cat collection',skills:'Skill tree',fr:'Franchise'};
+const TITLES={regs:'Regulars and guests',up:'Upgrades',exp:'Expansions',sum:'Summoning bell',cats:'Cat collection',skills:'Skill tree',fr:'Franchise'};
 function openSheet(id){tab=id;$('sheetTitle').textContent=TITLES[id];$('sheetBg').hidden=false;document.body.classList.add('sheet-open');pane.scrollTop=0;render()}
 function closeSheet(){tab=null;$('sheetBg').hidden=true;document.body.classList.remove('sheet-open');pane.innerHTML=''}
 document.querySelector('.dock').addEventListener('click',ev=>{const b=ev.target.closest('[data-tab]');if(b)openSheet(b.dataset.tab)});
 $('sheetClose').addEventListener('click',closeSheet);
 $('sheetBg').addEventListener('click',ev=>{if(ev.target===$('sheetBg'))closeSheet()});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&tab)closeSheet()});
-function badges(){const n={up:UPS.filter(u=>!isCapped(u)&&s.coins>=cost(u)).length,exp:EXPS.filter(canBuild).length,sum:Math.floor(s.fish/SUMMON_COST),cats:0,skills:0,fr:frGain()>=1?1:0};
+function badges(){const n={up:UPS.filter(u=>!isCapped(u)&&s.coins>=cost(u)).length,exp:EXPS.filter(canBuild).length,regs:0,sum:Math.floor(s.fish/SUMMON_COST),cats:0,skills:0,fr:frGain()>=1?1:0};
  document.querySelectorAll('.dock [data-tab]').forEach(b=>{const v=n[b.dataset.tab],e=b.querySelector('.badge');e.hidden=!v;e.textContent=v>9?'9+':v})}
 const isCapped=u=>(u.cps||u.id==='table')&&lv(u.id)>=capOf(sk('barista'));
 function odds(o){const sc=sk('scout'),p=RAR.slice(0,5).map(r=>r.p);p[2]+=sc*.6;p[3]+=sc*.25;p[4]+=sc*.08;p[0]-=sc*.93;
@@ -670,6 +702,8 @@ function render(){
   <button class="bell" id="bell">Ring the bell (${SUMMON_COST} fish treats${o?' + 1 ofuda':''})</button>
   <div class="odds">${RAR.slice(0,5).map((r,i)=>`<span style="background:${r.c}">${r.n} ${p[i].toFixed(i>=3?2:1)}%</span>`).join('')}</div>
   <p class="small">You earn 1 fish treat for every hour the cafe is open. Rare or better within ${PITY} rings (${PITY-s.pity} to go). Epic or better within ${EPIC_PITY} rings (${EPIC_PITY-s.epity} to go).</p><div id="result"></div></div>`}
+ if(tab==='regs'){const RV=s.regV||{},inNow=people.filter(q=>q.st!=='out'),regsIn=inNow.filter(q=>q.reg!==undefined).length;
+  pane.innerHTML=`<p class="small" style="margin-top:0">Regulars come back again and again, and have a <b style="color:#b8780e">gold star</b> over their heads. Tap one in the cafe to chat. Guests are everyone else: they pass through once.</p><p><b>In the cafe now:</b> ${regsIn} regular${regsIn===1?'':'s'} and ${inNow.length-regsIn} guest${inNow.length-regsIn===1?'':'s'}. <b>Served today:</b> ${s.todayN}.</p>`+REGULARS.map(R=>{const v=RV[R.n]||0,fc=CAT_BY[R.cat];return v?`<div class="up"><div><b>${R.n}</b> <span class="small">${v} visit${v===1?'':'s'}</span><p>Favorite drink: ${R.drink}. Favorite cat: ${fc&&s.cats[fc.id]?fc.n:'not met yet'}.</p></div></div>`:`<div class="up"><div><b>???</b><p class="small">A regular you haven't met yet.</p></div></div>`}).join('')}
  if(tab==='cats'){const all=CATS.filter(c=>!c.hidden||s.cats[c.id]),found=all.filter(c=>s.cats[c.id]).length;
   const list=all.filter(c=>catFilter==='all'||(catFilter==='found'?s.cats[c.id]:catFilter==='missing'?!s.cats[c.id]:c.r===+catFilter));const pages=Math.max(1,Math.ceil(list.length/40));catPage=Math.min(catPage,pages-1);
   const opts=[['all','All'],['found','Found'],['missing','Missing'],...RAR.slice(0,5).map((r,i)=>[String(i),r.n])];
