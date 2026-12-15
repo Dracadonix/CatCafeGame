@@ -200,6 +200,31 @@ CATS.forEach(c=>c.pat='classic');
    const colName=Object.keys(COL).find(x=>COL[x]===c1);
    CATS.push({id:'g'+(k++),n:nm,r,pat,c1,c2,e:pick(EYES),e2:pat==='oddeye'?pick(['#4aa3e0','#f5d33b']):null,long:R()<.22||r>=4,seed:k*7+3,
     coat:(colName&&!SPECIAL[pat]&&!['calico','tortie','dilute','tux'].includes(pat)?colName+' ':'')+LABEL[pat]})}});
+ // variants: every coat pattern comes in a few dozen colour and marking variations.
+ // The cats above keep their ids (g0...) so saves stay valid; these add v0... up to the target per pattern.
+ const TARGET=[36,32,28,26,24],MARKW=['','fine-marked ','bold '];
+ const SPN={aurora:'aurora',starry:'starry',sunset:'sunset',frost:'frost',golden:'golden'};
+ const SHADE=[['',x=>x[0],x=>x[1]],['inverted ',x=>x[1],x=>x[0]],['pale ',x=>lighten(x[0],.25),x=>lighten(x[1],.2)],['deep ',x=>darken(x[0],.25),x=>darken(x[1],.2)],['bright ',x=>lighten(x[0],.12),x=>darken(x[1],.1)],['misty ',x=>lighten(x[0],.35),x=>x[1]],['dusky ',x=>x[0],x=>darken(x[1],.35)],['glowing ',x=>lighten(x[0],.2),x=>lighten(x[1],.35)]];
+ const TRIO={calico:[['#e08a3a','#2b2a30','#f4f1ec','classic'],['#c4602a','#2b2a30','#f4f1ec','red'],['#e8a860','#4a4a52','#f4f1ec','soft'],['#d9b99a','#5a3a28','#f4f1ec','chocolate'],['#e08a3a','#7d8aa0','#f4f1ec','blue-patched'],['#f0b070','#2b2a30','#ead9b8','cream'],['#c97a3a','#3a2a24','#efe3cc','antique'],['#e0903a','#8d939c','#f4f1ec','grey-patched'],['#a8633a','#2b2a30','#f4f1ec','cinnamon'],['#e08a3a','#5a3a28','#ead9b8','caramel'],['#f5c542','#2b2a30','#f4f1ec','golden'],['#d97a5a','#4a3a4a','#f4f1ec','rosy']],
+  dilute:[['#ead9b8','#7d8aa0','#f4f1ec','classic'],['#e8cfa8','#8d939c','#f4f1ec','grey'],['#f0dcc0','#c9bdd0','#f4f1ec','lilac'],['#e8c8a0','#9a8aa8','#f4f1ec','lavender'],['#f2e0c4','#a8b4c8','#ffffff','frosted'],['#d9b99a','#7d8aa0','#efe3cc','fawn'],['#ead9b8','#6a7690','#f4f1ec','slate'],['#f0d8b8','#b8a8b8','#f4f1ec','mauve'],['#e8d0b0','#8a9aa8','#f4f1ec','seafoam'],['#f4e0c8','#9aa0b8','#f4f1ec','powder']],
+  tortie:[['#2b2a30','#e08a3a','classic'],['#2b2a30','#c4602a','red'],['#5a3a28','#e8a860','chocolate'],['#7d8aa0','#ead9b8','blue'],['#c9bdd0','#f0dcc0','lilac'],['#4a4a52','#e0903a','charcoal'],['#3a2a24','#d9b99a','fawn'],['#2b2a30','#f5c542','golden'],['#a8633a','#f0b070','cinnamon'],['#1e1a18','#b8642a','dark']]};
+ const colKeys=Object.keys(COL);let v=0;
+ PATS.forEach((pl,r)=>pl.forEach(pat=>{const have=CATS.filter(c=>c.pat===pat).length;let need=TARGET[r]-have;const seen=new Set();
+  const combos=[];
+  if(SPECIAL[pat])SHADE.forEach(sh=>[0,1,2].forEach(m=>combos.push({m,c1:sh[1](SPECIAL[pat]),c2:sh[2](SPECIAL[pat]),lbl:MARKW[m]+sh[0]+LABEL[pat]})));
+  else if(TRIO[pat])TRIO[pat].forEach(tr=>[0,1,2].forEach(m=>combos.push(tr.length===4?{m,c1:tr[0],c2:tr[1],c3:tr[2],lbl:MARKW[m]+tr[3]+' '+LABEL[pat]}:{m,c1:tr[0],c2:tr[1],lbl:MARKW[m]+tr[2]+' '+LABEL[pat]})));
+  else colKeys.forEach(ck=>{if(ck==='white'&&!['bicolor','van'].includes(pat))return;[0,1,2].forEach(m=>{let c1=COL[ck],c2=darken(c1,.35);
+   if(pat==='tux'||pat==='van'||pat==='bicolor')c2=COL.white;if(pat==='van'&&ck==='white')return;
+   if(pat==='colorpoint'||pat==='lynx'){c2=darken(c1,.55);c1=lighten(c1,.6)}
+   if(pat==='silvertabby'){c2=darken(c1,.45);c1=lighten(c1,.45)}if(pat==='chinchilla'){c2=darken(c1,.15);c1=lighten(c1,.6)}
+   if(pat==='smoke'){c2=lighten(c1,.6)}if(pat==='marbled'||pat==='rosette'){c2=darken(c1,.5)}
+   combos.push({m,c1,c2,lbl:MARKW[m]+ck+' '+LABEL[pat]})})});
+  // spread the picks across colours first, then markings
+  combos.sort((a,b)=>a.m-b.m);
+  for(const o of combos){if(need<=0)break;const key=o.lbl;if(seen.has(key))continue;seen.add(key);
+   let nm=pick(NAMES);const ts=TITLES[r];if(ts.length)nm=pick(ts)+' '+nm;let tries=0;while(used.has(nm)&&tries<30){nm=pick(NAMES);if(ts.length)nm=pick(ts)+' '+nm;tries++}if(used.has(nm)){const base=nm;let q=2;while(used.has(nm))nm=base+' '+['II','III','IV','V','VI','VII','VIII','IX','X'][(q++-2)%9]+(q>10?q:'')}used.add(nm);
+   CATS.push({id:'v'+(v++),n:nm,r,pat,c1:o.c1,c2:o.c2,c3:o.c3,m:o.m,e:pick(EYES),e2:pat==='oddeye'?pick(['#4aa3e0','#f5d33b','#6fcf9a','#e0a040']):null,long:R()<.22||r>=4,seed:1000+v*13,coat:o.lbl});need--}}));
+ {const seenN={};CATS.forEach(c=>{if(seenN[c.n]){let q=3;while(seenN[c.n.replace(/ II$/,'')+' '+['III','IV','V','VI','VII'][q-3]])q++;c.n=c.n.replace(/ II$/,'')+' '+['III','IV','V','VI','VII'][q-3]}seenN[c.n]=1})}
 }
 // the hidden Creator mythic: Maple, a long-haired tortoiseshell with a ginger blaze and green eyes
 CATS.push({id:'creator',n:'Maple',r:5,pat:'maple',c1:'#1e1816',c2:'#b8642a',e:'#8fb84a',long:true,hidden:true,seed:99,coat:'long-haired tortoiseshell'});
@@ -293,29 +318,29 @@ function tufted(rows,cols){const w=rows[0].length;let t='';for(let i=0;i<w;i++)t
 LONG.walk=tufted(WALK,[1,8]);LONG.walk2=tufted(WALK2,[1,8]);LONG.sit=tufted(SIT,[1,10]);LONG.sleep=tufted(SLEEP,[1,7]);
 const HEAD={walk:{cx:[4,5],rows:[2,6]},walk2:{cx:[4,5],rows:[2,6]},sit:{cx:[5,6],rows:[2,6]},sleep:{cx:[3,4],rows:[2,4]}};
 const hsh=(a,b,c)=>((a*73856093)^(b*19349663)^(c*83492791))>>>0;
-function coatColor(c,r,i,w,h,kind){const A=c.c1,B=c.c2,sd=c.seed||1;
+function coatColor(c,r,i,w,h,kind){const A=c.c1,B=c.c2,sd=c.seed||1,m=c.m||0,M=a=>a[m];
  switch(c.pat){
  case 'solid':return A;
- case 'tabby':return (i+(r>>1))%4===0?B:A;
- case 'mackerel':return i%3===0?B:A;
- case 'spotted':return hsh(r>>1,i>>1,sd)%5===0?B:A;
- case 'tux':return r>=h-2?B:A;
- case 'bicolor':return hsh(r>>2,i>>2,sd)%3===0?B:A;
- case 'van':return r<=4||(kind.startsWith('walk')&&i>=w-5)?A:'#f4f1ec';
- case 'calico':{const v=hsh(r>>2,i>>2,sd)%4;return v===0?'#e08a3a':v===1?'#2b2a30':'#f4f1ec'}
- case 'dilute':{const v=hsh(r>>2,i>>2,sd)%4;return v===0?'#ead9b8':v===1?'#7d8aa0':'#f4f1ec'}
- case 'tortie':return hsh(r>>1,i>>1,sd)%3===0?B:A;
- case 'smoke':return r<h*.45?lighten(A,.25):A;
- case 'colorpoint':case 'lynx':{const pt=r<=2||r>=h-3||(kind.startsWith('walk')&&i>=w-6);return pt?(c.pat==='lynx'&&(r+i)%3===0?lighten(B,.3):B):A}
- case 'silvertabby':return (i+(r>>1))%3===0?B:A;
- case 'marbled':return Math.sin(i*.7+r*.9+sd)+Math.sin(i*.3-r*.5)>.8?B:A;
- case 'chinchilla':return (r+i)%3===0?B:A;
- case 'ticked':return (r+i)%2?A:lighten(A,.18);
- case 'rosette':{const v=hsh(r>>1,i>>1,sd)%7;return v===0?B:v===1?darken(B,.4):A}
+ case 'tabby':return (i+(r>>1))%M([4,3,5])===0?B:A;
+ case 'mackerel':return i%M([3,2,4])===0?B:A;
+ case 'spotted':{const z=M([1,1,2]);return hsh(r>>z,i>>z,sd)%M([5,3,4])===0?B:A}
+ case 'tux':return r>=h-M([2,4,6])?B:A;
+ case 'bicolor':{const z=M([2,1,3]);return hsh(r>>z,i>>z,sd)%M([3,2,2])===0?B:A}
+ case 'van':return r<=M([4,3,6])||(kind.startsWith('walk')&&i>=w-5)?A:'#f4f1ec';
+ case 'calico':{const z=M([2,1,3]),v=hsh(r>>z,i>>z,sd)%4;return v===0?(c.c3?A:'#e08a3a'):v===1?(c.c3?B:'#2b2a30'):(c.c3||'#f4f1ec')}
+ case 'dilute':{const z=M([2,1,3]),v=hsh(r>>z,i>>z,sd)%4;return v===0?(c.c3?A:'#ead9b8'):v===1?(c.c3?B:'#7d8aa0'):(c.c3||'#f4f1ec')}
+ case 'tortie':{const z=M([1,2,1]);return hsh(r>>z,i>>z,sd)%M([3,3,2])===0?B:A}
+ case 'smoke':return r<h*M([.45,.3,.6])?(c.m===undefined?lighten(A,.25):B):A;
+ case 'colorpoint':case 'lynx':{const pt=r<=M([2,3,1])||r>=h-3||(kind.startsWith('walk')&&i>=w-6);return pt?(c.pat==='lynx'&&(r+i)%3===0?lighten(B,.3):B):A}
+ case 'silvertabby':return (i+(r>>1))%M([3,4,2])===0?B:A;
+ case 'marbled':return Math.sin(i*.7+r*.9+sd)+Math.sin(i*.3-r*.5)>M([.8,.4,1.1])?B:A;
+ case 'chinchilla':return (r+i)%M([3,4,2])===0?B:A;
+ case 'ticked':return (r+i)%2?A:lighten(A,M([.18,.3,.1]));
+ case 'rosette':{const v=hsh(r>>1,i>>1,sd)%M([7,5,9]);return v===0?B:v===1?darken(B,.4):A}
  case 'oddeye':return A;
- case 'galaxy':case 'starry':return hsh(r,i,sd)%19===0?'#fff7c8':(r+i)%5===0?B:A;
+ case 'galaxy':case 'starry':return hsh(r,i,sd)%M([19,11,29])===0?'#fff7c8':(r+i)%M([5,4,7])===0?B:A;
  case 'maple':{const H=HEAD[kind]||HEAD.sit;if(r>=H.rows[0]&&r<=H.rows[1]&&H.cx.includes(i))return B;const v=hsh(r>>1,i>>1,sd)%5;return v===0?B:v===1?'#7a4a2a':A}
- default:{const t=r/h;return t<.5?A:B}}}
+ default:{const t=r/h;return t<M([.5,.35,.65])?A:B}}}
 function catPal(c,sil,kind='sit'){if(sil){const z='#00000040';return {a:z,b:z,e:z,i:z,n:z,k:z,w:z,d:z,h:z,s:z,p:z,t:z}}
  if(c.pat==='classic')return {a:c.a,b:c.b,d:c.a,w:c.w||lighten(c.b,.5),h:lighten(c.b,.2),s:darken(c.b,.25),p:'#ee9aaa',e:c.e||'#1e1a18',i:'#ffffff',n:'#d9607a',k:'#1e1a18',t:c.b};
  const body=(f)=>(r,i,w,h)=>f(coatColor(c,r,i,w,h,kind));
@@ -764,7 +789,7 @@ const TUT=[
 {k:'pet',h:'Pet your cat',p:'Close the menu, then tap a cat in the cafe to pet it, once per day per cat. Petting builds hearts, and every heart makes that cat earn more.',done:()=>Object.keys(s.pet).length>0},
 {k:'skills',h:'Skills grow slowly',p:'Tap <b>Skills</b> to see your skill tree: Barista, Cat Care, Scouting and Carpentry. They level up as you play over many in-game days and unlock perks and new builds.',next:'Next'},
 {k:'day',h:'Days and nights',p:'The cafe is open from 6:30 am to 9 pm. After closing you get a summary, and the <b>Expand</b> button lets you order new areas, like a catio by the lake, that get built overnight. Swipe the scene to visit them. Go to bed before 2 am or you will pass out and lose coins.',next:'Next'},
-{k:'end',h:'You\'re all set!',p:'Keep collecting cats. There are over 300 to find, and some say a very special one turns up for the most devoted cafe owners. You can replay this tutorial any time with the <b>Tutorial</b> button.',next:'Start playing'}];
+{k:'end',h:'You\'re all set!',p:'Keep collecting cats. There are over 700 to find, with dozens of variations of every coat, and some say a very special one turns up for the most devoted cafe owners. You can replay this tutorial any time with the <b>Tutorial</b> button.',next:'Start playing'}];
 let tutShown=-1,tutTxt='';
 function tutActive(){return !!TUT[s.tut]}
 function tutSet(n){s.tut=n;if(TUT[n]&&s.clock<OPEN)s.clock=OPEN;save();tutShown=-1;tutDraw()}
